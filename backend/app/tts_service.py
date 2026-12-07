@@ -6,7 +6,9 @@ Usa edge-tts con las voces de El Salvador y ajusta tono y velocidad según la ed
 import asyncio
 import logging
 import re
+from collections import OrderedDict
 from pathlib import Path
+from typing import AsyncIterator
 
 import edge_tts
 
@@ -115,6 +117,73 @@ async def sintetizar_bytes(texto: str, voz: str, perfil_edad: str) -> bytes:
             if intento < _INTENTOS:
                 await asyncio.sleep(0.4 * intento)
 
+    raise RuntimeError(f"No se pudo generar la voz: {ultimo}")
+
+
+# --------------------------------------------------------------------------- streaming y caché
+# Antes se esperaba el MP3 completo (≈2 s) para empezar a sonar. Edge TTS manda el audio por trozos y el primero llega
+# en ≈0,6-0,9 s, así que se reenvía al navegador a medida que llega y el audio empieza casi enseguida. Las respuestas
+# completas se recuerdan (las más recientes) para que volver a escuchar un mensaje sea instantáneo.
+_CACHE_MAX = 64
+_cache: "OrderedDict[tuple, bytes]" = OrderedDict()
+
+
+def _clave_cache(texto_audio: str, voz: str, perfil_edad: str) -> tuple:
+    return (texto_audio, resolver_voz(voz), (perfil_edad or "adulto").strip().lower().replace(" ", "_"))
+
+
+def desde_cache(texto: str, voz: str, perfil_edad: str) -> bytes | None:
+    """Audio ya sintetizado del mismo texto, voz y perfil; None si no está."""
+    clave = _clave_cache(limpiar_texto_para_tts((texto or "").strip()), voz, perfil_edad)
+    audio = _cache.get(clave)
+    if audio is not None:
+        _cache.move_to_end(clave)
+    return audio
+
+
+def _guardar_en_cache(clave: tuple, audio: bytes) -> None:
+    _cache[clave] = audio
+    _cache.move_to_end(clave)
+    while len(_cache) > _CACHE_MAX:
+        _cache.popitem(last=False)
+
+
+async def _stream_una_vez(texto: str, voz: str, perfil_edad: str) -> AsyncIterator[bytes]:
+    config = _perfil(perfil_edad)
+    comunicador = edge_tts.Communicate(text=texto, voice=resolver_voz(voz), pitch=config["pitch"], rate=config["rate"])
+    async for chunk in comunicador.stream():
+        if chunk.get("type") == "audio" and chunk.get("data"):
+            yield chunk["data"]
+
+
+async def stream_audio(texto: str, voz: str, perfil_edad: str) -> AsyncIterator[bytes]:
+    """Trozos de MP3 a medida que Edge TTS los produce. Reintenta solo si falla ANTES del primer trozo (después ya
+    se envió audio y repetirlo lo duplicaría). Al terminar guarda la respuesta completa en la caché."""
+    limpio = (texto or "").strip()
+    if not limpio:
+        raise ValueError("El texto a sintetizar no puede estar vacío.")
+    texto_audio = limpiar_texto_para_tts(limpio)
+    clave = _clave_cache(texto_audio, voz, perfil_edad)
+    ultimo: Exception | None = None
+    for intento in range(1, _INTENTOS + 1):
+        partes: list[bytes] = []
+        try:
+            async for trozo in _stream_una_vez(texto_audio, voz, perfil_edad):
+                partes.append(trozo)
+                yield trozo
+        except Exception as e:
+            if partes:  # ya salió audio: no se puede reintentar sin duplicarlo
+                raise RuntimeError(f"La voz se cortó a mitad: {e}") from e
+            ultimo = e
+            log.warning("Intento %s/%s de TTS falló: %s", intento, _INTENTOS, e)
+            if intento < _INTENTOS:
+                await asyncio.sleep(0.4 * intento)
+            continue
+        if not partes:
+            ultimo = RuntimeError("Edge TTS no devolvió audio.")
+            continue
+        _guardar_en_cache(clave, b"".join(partes))
+        return
     raise RuntimeError(f"No se pudo generar la voz: {ultimo}")
 
 
