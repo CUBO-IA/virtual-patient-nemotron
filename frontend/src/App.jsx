@@ -10,6 +10,7 @@ import {
   pedirPista,
   pedirPruebas,
   terminarConsulta,
+  tomarSignos,
 } from './api.js'
 import Chat from './components/Chat.jsx'
 import PatientCard from './components/PatientCard.jsx'
@@ -86,6 +87,8 @@ export default function App() {
   const [pidiendoPruebas, setPidiendoPruebas] = useState(false)
   const [pasoCierre, setPasoCierre] = useState(1) // 1 = diagnóstico, 2 = plan
   const [plan, setPlan] = useState(PLAN_VACIO)
+  const [signos, setSignos] = useState(null) // signos vitales: solo existen después de tomarlos
+  const [cargandoSignos, setCargandoSignos] = useState(false)
 
   // Niveles y estado
   const [configNiveles, setConfigNiveles] = useState({ niveles: [], desbloqueo: {} })
@@ -182,6 +185,7 @@ export default function App() {
       setTabConsulta('entrevista')
       setPasoCierre(1)
       setPlan(PLAN_VACIO)
+      setSignos(null)
       setEntrando(true)
       setTimeout(() => setEntrando(false), 1000)
 
@@ -238,6 +242,29 @@ export default function App() {
       }
     } finally {
       setCargandoPista(false)
+    }
+  }
+
+  async function tomarSignosVitales() {
+    if (!sesion || cargandoSignos) return
+    const id = sesion.session_id
+    setCargandoSignos(true)
+    setError('')
+    try {
+      const res = await tomarSignos(id)
+      if (sesionActual.current === id) setSignos(res)
+    } catch (e) {
+      if (sesionActual.current === id) {
+        if (esSesionPerdida(e)) {
+          setError('La consulta ya no está disponible en el servidor (se reinició o caducó). Tu progreso anterior sigue guardado.')
+          setFase('inicio')
+          setSesion(null)
+        } else {
+          setError(e.message)
+        }
+      }
+    } finally {
+      setCargandoSignos(false)
     }
   }
 
@@ -414,7 +441,7 @@ export default function App() {
   const vistaPrevia = vistaPreviaForzada || sinLLM
 
   const rev = sesion?.revision_clinica
-  const hayModulos = Boolean(sesion?.modulos?.pruebas || sesion?.modulos?.plan)
+  const hayModulos = Boolean(sesion?.modulos?.pruebas || sesion?.modulos?.plan || sesion?.signos_vitales)
 
   // Estado del paciente derivado (ANIMACIONES.md §3)
   const ultimo = mensajes[mensajes.length - 1]
@@ -562,6 +589,11 @@ export default function App() {
             onToggle={() => setVerPaciente((v) => !v)}
             estado={estadoPaciente}
             expresion={expresion}
+            signosActivo={Boolean(sesion.signos_vitales)}
+            signos={signos}
+            cargandoSignos={cargandoSignos}
+            signosBloqueado={fase === 'resultados'}
+            onTomarSignos={tomarSignosVitales}
           />
 
           <section className="panel main">
@@ -582,7 +614,7 @@ export default function App() {
             {hayModulos && rev && (
               <p className={`revision-aviso ${rev.contenido_sin_validar ? 'sin-validar' : 'validado'}`} role="note">
                 {rev.contenido_sin_validar
-                  ? 'Contenido de pruebas y plan sin validar clínicamente (modo demostración).'
+                  ? 'Contenido de signos vitales, pruebas y plan sin validar clínicamente (modo demostración).'
                   : `Caso validado por ${rev.revisado_por}.`}
               </p>
             )}

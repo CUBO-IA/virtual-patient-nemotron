@@ -489,6 +489,22 @@ def validate() -> list[str]:
         except Exception as e:
             errors.append(f"Error al validar anamnesis_guia.json: {e}")
 
+    # Signos vitales y antropometría por caso (rangos plausibles y coherentes; no se evalúa la pertinencia clínica)
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.signos import errores_rangos
+
+    for c in casos:
+        if not isinstance(c, dict):
+            continue
+        cid = c.get("id", "(sin id)")
+        if "signos_vitales" in c:
+            errors.extend(f"{cid}: signos_vitales: {e}" for e in errores_rangos(c["signos_vitales"]))
+        rango_imc = (c.get("antropometria") or {}).get("imc")
+        if "antropometria" in c and not (
+            isinstance(rango_imc, list) and len(rango_imc) == 2 and 15 <= rango_imc[0] <= rango_imc[1] <= 45
+        ):
+            errors.append(f"{cid}: antropometria.imc debe ser [mínimo, máximo] entre 15 y 45.")
+
     return errors
 
 

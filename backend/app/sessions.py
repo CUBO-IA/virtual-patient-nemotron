@@ -48,6 +48,7 @@ class Session:
     modo: str = "consulta"
     iniciada_en: float | None = None
     triaje: dict | None = None
+    signos_tomados: bool = False  # ¿el estudiante tomó los signos vitales? (informativo, no puntúa)
     creada_en: float = field(default_factory=time.time)
 
     @property
@@ -99,6 +100,7 @@ def guardar(s: Session) -> bool:
         "modo": s.modo,
         "iniciada_en": s.iniciada_en,
         "triaje": s.triaje,
+        "signos_tomados": s.signos_tomados,
         "creada_en": s.creada_en,
         "guardado": time.time(),
     }
@@ -160,6 +162,7 @@ def _cargar(session_id: str) -> Session | None:
             modo=modo,
             iniciada_en=d.get("iniciada_en"),
             triaje=d.get("triaje"),
+            signos_tomados=bool(d.get("signos_tomados", False)),
             creada_en=float(d.get("creada_en", d.get("guardado", time.time()))),
         )
     except (OSError, ValueError, KeyError, TypeError) as e:

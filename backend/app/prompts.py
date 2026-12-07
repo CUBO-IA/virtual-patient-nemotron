@@ -2,7 +2,7 @@
 
 import re
 
-from . import config, habla
+from . import config, habla, signos
 
 
 def _lista(items: list[str]) -> str:
@@ -73,6 +73,21 @@ def _campos_perfil_preguntados(pregunta: str) -> tuple[str, ...]:
             return ("actividad_fisica",)
         return ("trabajo",)
     return campos
+
+
+_PREGUNTA_CUERPO = re.compile(r"\b(peso|pesa|pesas|kilos?|libras?|estatura|mide|mides|talla)\b")
+
+
+def _instruccion_cuerpo(pregunta: str | None, persona: dict, caso: dict) -> str:
+    """Peso y estatura salen del prompt solo si el estudiante los pregunta (como el perfil social): así no gastan
+    contexto en cada turno y el modelo no los inventa. El paciente los dice como se dicen aquí: libras y metros."""
+    if not pregunta or not _PREGUNTA_CUERPO.search(habla._norm(pregunta)):
+        return ""
+    a = signos.antropometria(persona, caso)
+    return (
+        f"Si preguntan tu peso o estatura: pesas unas {a['peso_lb']} libras y mides {a['estatura_m']:.2f} m; "
+        "dilo así y no inventes más datos de tu cuerpo. Si preguntan si cambió tu peso, manda lo que dice el caso."
+    )
 
 
 def _frase_laboral(valor: str) -> str:
@@ -271,7 +286,9 @@ def mensajes_paciente(persona: dict, caso: dict, historial: list[dict], nivel: d
     turno = sum(1 for m in historial if m.get("role") == "assistant")  # respuestas que ya dio el paciente
     pregunta = next((m.get("content") for m in reversed(historial) if m.get("role") == "user"), None)
     mensajes = [{"role": "system", "content": system_paciente(persona, caso, nivel, turno, pregunta)}] + historial[-config.MAX_HISTORY:]
-    instruccion = "" if caso.get("urgencia") else _instruccion_perfil_social(pregunta, persona, caso)
+    instruccion = "" if caso.get("urgencia") else " ".join(
+        t for t in (_instruccion_perfil_social(pregunta, persona, caso), _instruccion_cuerpo(pregunta, persona, caso)) if t
+    )
     if instruccion and mensajes and mensajes[-1].get("role") == "user":
         # La instrucción queda junto a la pregunta actual para que el 7B la aplique a este turno.
         largo_system = sum(len(m["content"]) for m in mensajes if m["role"] == "system")

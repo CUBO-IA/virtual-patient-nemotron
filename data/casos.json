@@ -460,6 +460,32 @@
           "relato": "Ya me siento mucho más aliviado, doctor. Me tuvieron en observación con suerito, la fiebre cedió y ya tolero los frescos."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        38.4,
+        39.4
+      ],
+      "pa_sistolica": [
+        100,
+        118
+      ],
+      "pa_diastolica": [
+        62,
+        76
+      ],
+      "fc_lpm": [
+        100,
+        118
+      ],
+      "fr_rpm": [
+        18,
+        22
+      ],
+      "spo2_pct": [
+        95,
+        98
+      ]
     }
   },
   {
@@ -958,6 +984,32 @@
           "relato": "Gracias a Dios ya me siento más despejado, doctor. Con la dieta sin sal y las pastillas la presión se me normalizó y ya tengo cita con el especialista."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.3,
+        37.0
+      ],
+      "pa_sistolica": [
+        142,
+        168
+      ],
+      "pa_diastolica": [
+        86,
+        102
+      ],
+      "fc_lpm": [
+        70,
+        90
+      ],
+      "fr_rpm": [
+        16,
+        20
+      ],
+      "spo2_pct": [
+        95,
+        98
+      ]
     }
   },
   {
@@ -1405,6 +1457,38 @@
           "relato": "Fíjese doctor que me siento con más energía. Con la dieta y la medicina ya no tengo tanta sed y el pinchoncito del azúcar me sale mucho mejor."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.4,
+        37.2
+      ],
+      "pa_sistolica": [
+        124,
+        146
+      ],
+      "pa_diastolica": [
+        78,
+        92
+      ],
+      "fc_lpm": [
+        76,
+        96
+      ],
+      "fr_rpm": [
+        16,
+        18
+      ],
+      "spo2_pct": [
+        96,
+        99
+      ]
+    },
+    "antropometria": {
+      "imc": [
+        27.0,
+        35.0
+      ]
     }
   },
   {
@@ -1853,6 +1937,38 @@
           "relato": "Ya me siento mucho más sereno, doctor. Se me quitó la pesadez en la cabeza y las tomas de presión ya me salieron todas en 125 con 80."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.4,
+        37.1
+      ],
+      "pa_sistolica": [
+        188,
+        214
+      ],
+      "pa_diastolica": [
+        108,
+        124
+      ],
+      "fc_lpm": [
+        80,
+        100
+      ],
+      "fr_rpm": [
+        16,
+        20
+      ],
+      "spo2_pct": [
+        95,
+        98
+      ]
+    },
+    "antropometria": {
+      "imc": [
+        26.0,
+        34.0
+      ]
     }
   },
   {
@@ -2300,6 +2416,32 @@
           "relato": "Fíjese que en el hospital me chequearon completo con las placas y el cuello protegido, ya me siento más seguro y con menos dolor."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.3,
+        37.2
+      ],
+      "pa_sistolica": [
+        104,
+        128
+      ],
+      "pa_diastolica": [
+        64,
+        82
+      ],
+      "fc_lpm": [
+        94,
+        114
+      ],
+      "fr_rpm": [
+        20,
+        24
+      ],
+      "spo2_pct": [
+        93,
+        97
+      ]
     }
   },
   {
@@ -2746,6 +2888,32 @@
           "relato": "Mire doctor, gracias al suerito oral me recuperé volando. Ya mis heces se compusieron, tengo buen apetito y ando como si nada."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        37.2,
+        38.2
+      ],
+      "pa_sistolica": [
+        96,
+        112
+      ],
+      "pa_diastolica": [
+        60,
+        72
+      ],
+      "fc_lpm": [
+        98,
+        114
+      ],
+      "fr_rpm": [
+        18,
+        22
+      ],
+      "spo2_pct": [
+        96,
+        99
+      ]
     }
   },
   {
@@ -3199,6 +3367,32 @@
           "relato": "Mire doctor, con el antibiótico cumplido me he sentido un gran alivio. Ya casi no toso, la fiebre desapareció y respiro bien tranquilo."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        38.6,
+        39.6
+      ],
+      "pa_sistolica": [
+        108,
+        130
+      ],
+      "pa_diastolica": [
+        64,
+        80
+      ],
+      "fc_lpm": [
+        100,
+        120
+      ],
+      "fr_rpm": [
+        22,
+        28
+      ],
+      "spo2_pct": [
+        90,
+        94
+      ]
     }
   },
   {
@@ -3622,6 +3816,32 @@
           "relato": "Doctor, poco a poco voy viendo la luz. El apoyo en casa y la medicina me han ayudado a dormir mejor y ya tengo mi cita para la terapia."
         }
       }
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.3,
+        37.0
+      ],
+      "pa_sistolica": [
+        108,
+        128
+      ],
+      "pa_diastolica": [
+        68,
+        82
+      ],
+      "fc_lpm": [
+        64,
+        84
+      ],
+      "fr_rpm": [
+        14,
+        18
+      ],
+      "spo2_pct": [
+        97,
+        99
+      ]
     }
   }
 ]

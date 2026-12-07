@@ -112,6 +112,13 @@ export async function terminarConsulta(sessionId, diagnostico, diferenciales = n
   return r.json()
 }
 
+/** Toma los signos vitales (es la única vía por la que salen). Repetir la toma da los mismos valores. */
+export async function tomarSignos(sessionId) {
+  const r = await fetch(`/api/sessions/${sessionId}/signos`, { method: 'POST' })
+  if (!r.ok) throw await apiError(r)
+  return r.json()
+}
+
 export async function enviarTriaje(sessionId, prioridad, accion) {
   const r = await fetch(`/api/sessions/${sessionId}/triaje`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prioridad, accion }) })
   if (!r.ok) throw await apiError(r)
