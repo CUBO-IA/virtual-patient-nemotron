@@ -300,8 +300,8 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - **Resultado diferido:** mientras el plazo está abierto, `/finish` devuelve `{enviado: true, titulo, mensaje}` (sin puntaje, diagnóstico ni lista de verificación), `mis-consultas` oculta puntaje y nombre del caso y `GET /api/mis-consultas/{id}` no da detalle. Al cerrar (por fecha o con `/cerrar`) se muestra todo. **No añadas campos del resultado a ninguna respuesta previa al cierre**; hay pruebas en `test_asignaciones.py`.
 - Con varios intentos, la nota de la tarea es el **mejor** intento. Un estudiante en varios grupos aparece en todos; las consultas solo se atribuyen por `asignacion_id`.
 - Rutas: `GET /api/mis-tareas`, `GET /api/docente/casos`, `GET|POST /api/docente/grupos/{gid}/asignaciones`, `GET|PATCH|DELETE /api/docente/asignaciones/{aid}`, `POST …/cerrar`, `GET …/resultados.csv` (columnas «Tarea» y «Fuera de tiempo»). Solo el docente del grupo (o el admin) las usa; las ajenas dan 404.
-- Interfaz: `Tareas.jsx` (pestaña del panel docente), `MisTareas.jsx`, `BannerTarea.jsx` (tarea y cronómetro durante la consulta) y `Entrega.jsx` (pantalla «Entregado»). Las urgencias no se pueden asignar.
-- **Pendiente:** asignar urgencias, inicio de sesión institucional (SSO/LTI), recuperar contraseña.
+- Interfaz: `Tareas.jsx` (pestaña del panel docente), `MisTareas.jsx`, `BannerTarea.jsx` (tarea y cronómetro durante la consulta) y `Entrega.jsx` (pantalla «Entregado»).
+- **Pendiente:** inicio de sesión institucional (SSO/LTI), recuperar contraseña. Las tareas de urgencias están en §27.
 
 
 ## 25. Progreso del estudiante en la cuenta
@@ -328,3 +328,14 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - Editar un caso cambia lo que juegan los intentos **siguientes** (y una sesión restaurada tras un reinicio): lo ya evaluado no se recalcula. Interfaz: `CasosDocente.jsx` (pestaña «Mis casos» del panel docente: lista, copiar de la biblioteca, formulario con «Revisar», probador de claves y «Probar este caso»).
 - Pruebas en `backend/tests/test_casos_docente.py` (autorización entre docentes, ningún campo oculto antes de `/finish`, módulos apagados, no entra al sorteo, copiar los 8 casos de la biblioteca da borradores válidos).
 - **Pendiente:** compartir casos entre docentes, borradores incompletos (hoy solo se guarda un caso válido), módulos clínicos propios (pruebas, plan, evolución) con revisión, importar/exportar casos.
+
+
+## 27. Tareas de urgencias
+
+- Una tarea o examen puede tener un caso del modo urgencias (`caso_id` `u_…`; `asignaciones.es_de_urgencias`). Sin esquema, rutas ni variables nuevas: usa las asignaciones de §24. `GET /api/docente/casos` añade los casos de urgencias (con `tipo: "urgencias"` y `dificultad: null`) **solo si el modo está habilitado** en el servidor (`urgencias.disponible()`: casos validados o `SEGUIMIENTO_DEMO=true`), y `_publica` devuelve `tipo` (`urgencias` o `consulta`).
+- **Qué se fija solo.** El nivel se guarda como 1 y no aplica. El reloj, el máximo de preguntas y la ausencia de pistas son los del caso (`urgencias.json`, §15) y los aplica el servidor desde que el estudiante empieza (`iniciada_en`); por eso una tarea de urgencias **no admite `tiempo_limite_min`** (422, también por `PATCH`). Sí valen `modo` (práctica o examen), plazos, intentos y `resultado_al_cierre`. Crear la tarea con el modo apagado da 422; si se apaga después, el estudiante recibe 403 al empezar y no se le gasta el intento (se libera).
+- **Un solo camino para empezar.** `main._elegir_urgencias` (caso + persona compatible) y `main._payload_urgencias` los usan la práctica libre y `_iniciar_tarea`; no los dupliques. Lo que sale al cliente sigue siendo solo `urgencias.datos_publicos` (nada de prioridad, signos ni acción antes del triaje; hay prueba).
+- **Retomar.** Si el estudiante recarga con un intento sin terminar, `_iniciar_tarea` devuelve la misma sesión (sin gastar intento) con `reanudada`, `mensajes` y `restante_seg` (lo que queda del reloj, calculado en el servidor: no se reinicia). Si ya pasó el tiempo, `restante_seg` es 0 y el chat da 409, pero puede enviar el triaje.
+- **Entrega.** `POST /api/sessions/{id}/triaje` pasa por `_salida_finish`: con `resultado_al_cierre` y plazo abierto devuelve solo `{enviado, titulo, mensaje}` (`UrgenciasPanel` llama a `onEntregado` → pantalla «Entregado»); si no, el resultado completo. `consultas.registrar` ya guardaba el triaje con `asignacion_id`, así que «Mis tareas», el detalle y el CSV del docente funcionan igual (el diagnóstico correcto no aplica: `null`).
+- Pruebas en `backend/tests/test_asignar_urgencias.py`.
+- **Pendiente:** el panel del docente no muestra aún el detalle del triaje por estudiante más allá del puntaje y lo omitido.

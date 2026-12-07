@@ -213,7 +213,7 @@ En la pestaña **Tareas** del panel docente creas una asignación para un grupo:
 - **Práctica:** como una consulta normal, con pistas y guía de anamnesis.
 - **Examen:** sin pistas ni guía, sin «¿Por qué?» hasta que cierre el plazo y con el cronómetro aplicado en el servidor (pasado el límite ya no se puede preguntar; el diagnóstico y el plan sí se pueden entregar, marcados «fuera de tiempo»).
 - **Resultado diferido:** con «mostrar al cierre», el estudiante solo ve «Entregado» y recibe su puntaje cuando vence el plazo o cuando el docente pulsa **Cerrar plazo ahora**.
-- Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Las urgencias no se pueden asignar todavía.
+- Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Una tarea también puede ser un caso del modo urgencias (triaje con reloj); el reloj y los límites los fija el caso.
 - El docente puede exportar el CSV de la tarea; los estudiantes ven sus pendientes en **Mis tareas**.
 
 ### Casos propios

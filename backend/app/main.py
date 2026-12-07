@@ -149,6 +149,41 @@ def _payload_consulta(s: sessions.Session, reanudada: bool = False) -> dict:
     return datos
 
 
+def _elegir_urgencias(caso_id: str | None) -> tuple[dict, dict]:
+    """Caso de urgencias (el pedido o uno al azar) y una persona compatible. Lanza HTTPException si no se puede."""
+    try:
+        caso = urgencias.elegir_caso(caso_id)
+        personas, _ = assign._load()
+        compatibles = [p for p in personas if assign._compatible(p, caso)]
+        if not compatibles:
+            raise urgencias.UrgenciasError(503, "No hay paciente compatible para este caso de urgencias.")
+    except urgencias.UrgenciasError as e:
+        raise HTTPException(e.status, e.mensaje)
+    return caso, random.choice(compatibles)
+
+
+def _payload_urgencias(s: sessions.Session, reanudada: bool = False) -> dict:
+    """Lo que el cliente recibe al empezar (o retomar) una sesión de urgencias. Nada de `urgencia` salvo lo público."""
+    datos = {
+        "session_id": s.id,
+        "modo": "urgencias",
+        "paciente": _paciente_publico(s.persona, s.caso),
+        "motivo_consulta": s.caso["motivo_consulta"],
+        "signos_vitales": signos.activo(s.caso),
+        **urgencias.datos_publicos(s.caso),
+    }
+    if s.asignacion_id:
+        datos["asignacion"] = asignaciones.descripcion_de_sesion(s)
+    if reanudada:
+        # El reloj sigue corriendo en el servidor mientras la página estuvo cerrada
+        limite = s.caso["urgencia"]["tiempo_limite_seg"]
+        datos["reanudada"] = True
+        datos["mensajes"] = [{"role": m["role"], "content": m["content"]} for m in s.mensajes]
+        datos["signos_tomados"] = s.signos_tomados
+        datos["restante_seg"] = max(0, int(limite - (time.time() - (s.iniciada_en or time.time()))))
+    return datos
+
+
 def _iniciar_tarea(usuario: dict, asignacion_id: str) -> dict:
     """Empieza (o retoma) una tarea o examen. El servidor decide el caso, el nivel y las reglas; el cliente no."""
     a = asignaciones.validar_inicio(usuario, asignacion_id)
@@ -156,29 +191,37 @@ def _iniciar_tarea(usuario: dict, asignacion_id: str) -> dict:
     if pendiente:
         previa = sessions.get(pendiente)
         if previa and not previa.finished:
-            return _payload_consulta(previa, reanudada=True)  # recargó la página: sigue donde iba, sin gastar otro intento
+            # recargó la página: sigue donde iba, sin gastar otro intento
+            return _payload_urgencias(previa, reanudada=True) if previa.modo == "urgencias" else _payload_consulta(previa, reanudada=True)
     examen = a["modo"] == "examen"
-    try:
-        cfg_nivel = niveles.obtener_nivel(a["nivel"])
-        if examen:
-            cfg_nivel = asignaciones.reglas_examen(cfg_nivel)
-        caso, persona = assign.sortear(caso_id=a["caso_id"], nivel=cfg_nivel, casos_recientes=[])
-    except ValueError as e:
-        raise HTTPException(422, str(e))
-    except (FileNotFoundError, RuntimeError) as e:
-        raise HTTPException(503, str(e))
+    en_urgencias = asignaciones.es_de_urgencias(a["caso_id"])
+    if en_urgencias:
+        # El reloj (3 min), los límites y las pistas los fija el caso de urgencias, no la tarea
+        cfg_nivel = {"id": 1}
+        caso, persona = _elegir_urgencias(a["caso_id"])
+    else:
+        try:
+            cfg_nivel = niveles.obtener_nivel(a["nivel"])
+            if examen:
+                cfg_nivel = asignaciones.reglas_examen(cfg_nivel)
+            caso, persona = assign.sortear(caso_id=a["caso_id"], nivel=cfg_nivel, casos_recientes=[])
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        except (FileNotFoundError, RuntimeError) as e:
+            raise HTTPException(503, str(e))
     sid = db.nuevo_id()
     asignaciones.reservar_intento(sid, a["id"], usuario["id"], a["intentos_max"])
     try:
         s = sessions.create(
-            caso, persona, nivel=cfg_nivel, modo="consulta", usuario_id=usuario["id"], id=sid, asignacion_id=a["id"],
-            examen=examen, limite_seg=a["tiempo_limite_min"] * 60 if a["tiempo_limite_min"] else None,
+            caso, persona, nivel=cfg_nivel, modo="urgencias" if en_urgencias else "consulta", usuario_id=usuario["id"], id=sid,
+            asignacion_id=a["id"], examen=examen,
+            limite_seg=None if en_urgencias else (a["tiempo_limite_min"] * 60 if a["tiempo_limite_min"] else None),
             resultado_diferido=bool(a["resultado_al_cierre"]),
         )
     except Exception:
         asignaciones.liberar_intento(sid)
         raise
-    return _payload_consulta(s)
+    return _payload_urgencias(s) if en_urgencias else _payload_consulta(s)
 
 
 def _salida_finish(s: sessions.Session):
@@ -186,7 +229,7 @@ def _salida_finish(s: sessions.Session):
     if s.resultado_diferido and asignaciones.sigue_abierta(s.asignacion_id):
         desc = asignaciones.descripcion_de_sesion(s) or {}
         return {"enviado": True, "titulo": desc.get("titulo"), "mensaje": "Entregaste tu consulta. Verás tu resultado cuando cierre el plazo."}
-    return s.result
+    return s.triaje if s.modo == "urgencias" else s.result
 
 
 @app.post("/api/sessions")
@@ -205,24 +248,9 @@ async def crear_sesion(request: Request, body: SessionCreateIn | None = None):
     if modo not in ("consulta", "urgencias"):
         raise HTTPException(422, "Modo no válido.")
     if modo == "urgencias":
-        try:
-            caso = urgencias.elegir_caso(caso_id)
-            personas, _ = assign._load()
-            compatibles = [p for p in personas if assign._compatible(p, caso)]
-            if not compatibles:
-                raise urgencias.UrgenciasError(503, "No hay paciente compatible para este caso de urgencias.")
-        except urgencias.UrgenciasError as e:
-            raise HTTPException(e.status, e.mensaje)
-        persona = random.choice(compatibles)
+        caso, persona = _elegir_urgencias(caso_id)
         s = sessions.create(caso, persona, nivel={"id": 1}, modo="urgencias", usuario_id=usuario_id)
-        return {
-            "session_id": s.id,
-            "modo": "urgencias",
-            "paciente": _paciente_publico(persona, caso),
-            "motivo_consulta": caso["motivo_consulta"],
-            "signos_vitales": signos.activo(caso),
-            **urgencias.datos_publicos(caso),
-        }
+        return _payload_urgencias(s)
 
     if nivel_id is not None and nivel_id not in (1, 2, 3):
         raise HTTPException(422, "Nivel debe ser 1, 2 o 3.")
@@ -376,7 +404,7 @@ async def enviar_triaje(session_id: str, body: TriajeIn):
     s.finished = True
     sessions.guardar(s)
     consultas.registrar(s, s.triaje)
-    return s.triaje
+    return _salida_finish(s)  # con «resultado al cierre» solo la confirmación, como en /finish
 
 
 @app.post("/api/sessions/{session_id}/pista")

@@ -31,14 +31,17 @@ export default function UrgenciasPanel({
   vistaPrevia = false,
   onNueva,
   onSalir,
+  onEntregado,
 }) {
   const [prioridad, setPrioridad] = useState('')
   const [accion, setAccion] = useState('')
   const [resultado, setResultado] = useState(null)
   const [enviandoTriaje, setEnviandoTriaje] = useState(false)
   const [error, setError] = useState('')
-  const [restante, setRestante] = useState(sesion.tiempo_limite_seg)
-  const fin = useRef(Date.now() + sesion.tiempo_limite_seg * 1000)
+  // Al retomar una tarea tras recargar, el servidor dice cuánto tiempo queda (el reloj no se detuvo)
+  const segundos = sesion.restante_seg ?? sesion.tiempo_limite_seg
+  const [restante, setRestante] = useState(segundos)
+  const fin = useRef(Date.now() + segundos * 1000)
 
   const usadas = mensajes.filter((m) => m.role === 'user' && !m.ejemplo).length
   const limitePreguntas = usadas >= sesion.max_preguntas
@@ -59,7 +62,10 @@ export default function UrgenciasPanel({
     setEnviandoTriaje(true)
     setError('')
     try {
-      setResultado(await enviarTriaje(sesion.session_id, prioridad, accion))
+      const r = await enviarTriaje(sesion.session_id, prioridad, accion)
+      // Si el docente publica los resultados al cierre, solo hay una confirmación de entrega
+      if (r.enviado && onEntregado) onEntregado(r)
+      else setResultado(r)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -82,6 +88,11 @@ export default function UrgenciasPanel({
         <p className="revision-aviso sin-validar" role="note">
           Contenido de urgencias sin validar clínicamente. Solo demostración.
         </p>
+        {sesion.asignacion && (
+          <p className="urgencias-tarea" role="note">
+            <i className="bi bi-journal-check" /> {sesion.asignacion.examen ? 'Examen' : 'Tarea'}: <strong>{sesion.asignacion.titulo}</strong>
+          </p>
+        )}
 
         <div
           className={`urgencias-reloj ${restante <= 30 ? 'urgencias-reloj-rojo' : ''}`}
