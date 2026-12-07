@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SessionCreateIn(BaseModel):
@@ -36,7 +36,16 @@ class ExplicarIn(BaseModel):
 
 
 class FinishIn(BaseModel):
+    # Con strip antes de validar: «   » cuenta como vacío (422) en vez de gastar la consulta con un diagnóstico en blanco.
     diagnostico_estudiante: str = Field(min_length=1, max_length=500)
+
+    @field_validator("diagnostico_estudiante")
+    @classmethod
+    def _no_vacio(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Escribe un diagnóstico.")
+        return v
     diferenciales: list[str] | None = None
     plan: PlanTratamientoIn | None = None
 

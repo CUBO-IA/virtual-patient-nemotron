@@ -214,6 +214,13 @@ export default function App() {
     }
   }
 
+  /** «Nuevo paciente» de la cabecera: pide confirmación si hay una consulta a medias y conserva el modo (Urgencias). */
+  function nuevoPaciente() {
+    const enCurso = Boolean(sesion) && (fase === 'chat' || fase === 'diagnostico')
+    if (enCurso && !window.confirm('¿Empezar con un paciente nuevo? Se descartará la consulta actual.')) return
+    iniciarConsulta(nivelSeleccionado, null, enCurso && sesion.modo === 'urgencias' ? 'urgencias' : 'consulta')
+  }
+
   async function solicitarPista() {
     if (!sesion || enviando) return
     setCargandoPista(true)
@@ -482,7 +489,7 @@ export default function App() {
           <button
             type="button"
             className="btn primary"
-            onClick={() => iniciarConsulta(nivelSeleccionado)}
+            onClick={nuevoPaciente}
             disabled={cargando || enviando}
           >
             Nuevo paciente
@@ -565,10 +572,6 @@ export default function App() {
                 mensajes={mensajes}
                 enviando={enviando}
                 onSend={enviar}
-                pista={pista}
-                onPedirPista={solicitarPista}
-                onCerrarPista={() => setPista(null)}
-                cargandoPista={cargandoPista}
                 onVozEstado={setAudioSonando}
                 onEscuchando={setEscuchando}
                 vistaPrevia={vistaPrevia}

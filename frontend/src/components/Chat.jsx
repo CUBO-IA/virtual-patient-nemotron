@@ -192,9 +192,11 @@ export default function Chat({
       <div className="chat">
         <div className="chat-topbar">
           <div className="chat-level-badge">
-            <span className={`nivel-pill nivel-${nivel?.id || 2}`}>
-              Nivel {nivel?.id || 2} · {nivel?.nombre || 'Intermedio'}
-            </span>
+            {nivel && (
+              <span className={`nivel-pill nivel-${nivel.id || 2}`}>
+                Nivel {nivel.id || 2} · {nivel.nombre || 'Intermedio'}
+              </span>
+            )}
             {maxPreguntas !== null && (
               <span
                 className={`preguntas-counter ${preguntasRestantes <= 3 ? 'warning' : ''} ${limiteAlcanzado ? 'limit-reached' : ''}`}

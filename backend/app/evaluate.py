@@ -7,6 +7,7 @@ negaciones ni paráfrasis lejanas.
 Con los módulos de SEGUIMIENTO.md activos, el puntaje también incluye las pruebas pedidas y el
 plan de tratamiento. Todo es determinista: el modelo solo redacta la retroalimentación.
 """
+import math
 import re
 import unicodedata
 from functools import lru_cache
@@ -76,6 +77,48 @@ def _hit(keywords: list[str], texto: str) -> bool:
     return False
 
 
+NEGADORES = {"no", "ni", "nunca", "tampoco", "descarto", "descartado", "descartada", "descartar"}
+VENTANA_NEGACION = 4  # palabras previas al alias que se revisan
+MAX_DIAGNOSTICOS_EN_RESPUESTA = 2  # con más de 2 diagnósticos distintos se trata de una lista «a ver si acierto»
+
+
+def _presente(alias_norm: str, texto_norm: str) -> bool:
+    """¿El alias (normalizado, con espacios en los bordes) aparece como palabra completa y sin negarse?
+
+    «no creo que sea dengue» o «descarto dengue» no cuentan. Es una heurística: mira las 4 palabras
+    anteriores al alias.
+    """
+    inicio = texto_norm.find(alias_norm)
+    while inicio != -1:
+        previas = texto_norm[:inicio].split()[-VENTANA_NEGACION:]
+        if not any(p in NEGADORES for p in previas):
+            return True
+        inicio = texto_norm.find(alias_norm, inicio + 1)
+    return False
+
+
+def _clausulas(texto: str) -> list[str]:
+    """Trozos de la respuesta separados por coma, punto y coma, punto o salto de línea, ya normalizados.
+
+    La negación solo afecta a su propia cláusula: «no es gripe, es dengue» sigue diciendo dengue.
+    """
+    return [norm(c) for c in re.split(r"[,;.\n]+", texto) if c.strip()]
+
+
+def _diagnosticos_distintos(clausulas: list[str]) -> int:
+    """Cuántos casos distintos de casos.json tienen su diagnóstico (o un alias) en la respuesta."""
+    from . import assign  # import local: assign no depende de evaluate
+
+    try:
+        _, casos = assign._load()
+    except FileNotFoundError:
+        return 0
+    return sum(
+        1 for c in casos
+        if any(_presente(norm(a), cl) for cl in clausulas for a in [c["diagnostico"], *c.get("diagnostico_alias", [])])
+    )
+
+
 def _alias_principales_efectivos(caso: dict, texto_norm: str) -> list[str]:
     """Alias del diagnóstico principal presentes en el texto (ya normalizado).
 
@@ -83,7 +126,7 @@ def _alias_principales_efectivos(caso: dict, texto_norm: str) -> list[str]:
     «diabetes insípida» no convierte a ese texto en el diagnóstico principal (diabetes mellitus).
     """
     principales = [caso["diagnostico"]] + caso.get("diagnostico_alias", [])
-    coinciden = [a for a in principales if norm(a) in texto_norm]
+    coinciden = [a for a in principales if _presente(norm(a), texto_norm)]
     if not coinciden:
         return []
     alias_dif = [
@@ -97,7 +140,10 @@ def _alias_principales_efectivos(caso: dict, texto_norm: str) -> list[str]:
 
 def _diagnostico_correcto(caso: dict, dx_estudiante: str) -> bool:
     # palabra completa (norm agrega espacios en los bordes)
-    return bool(_alias_principales_efectivos(caso, norm(dx_estudiante)))
+    clausulas = _clausulas(dx_estudiante) or [norm(dx_estudiante)]
+    if _diagnosticos_distintos(clausulas) > MAX_DIAGNOSTICOS_EN_RESPUESTA:
+        return False  # lista de varios diagnósticos: no es una conclusión
+    return any(_alias_principales_efectivos(caso, cl) for cl in clausulas)
 
 
 def _feedback_base(correcto: bool, caso: dict, faltantes: list[str], banderas_faltantes: list[str]) -> str:
@@ -210,6 +256,11 @@ def _aciertos_diferenciales(caso: dict, dx_estudiante: str, diferenciales: list[
     return acertados
 
 
+def _redondear(x: float) -> int:
+    """Redondeo escolar (0,5 sube). `round()` de Python va al par más cercano: round(0.5) == 0, round(2.5) == 2."""
+    return int(math.floor(x + 0.5))
+
+
 def _reescalar(base: dict, excluir: set[str]) -> dict:
     """Reparte a 100 los pesos de los componentes que aplican; los excluidos quedan en 0."""
     conservados = {k: float(v) for k, v in base.items() if k not in excluir}
@@ -284,9 +335,12 @@ async def evaluar(
         "pruebas": pesos["pruebas"] * pruebas_eval["factor"] if pruebas_aplica and pruebas_eval else 0.0,
         "plan": pesos["plan"] * plan_eval["factor"] if plan_aplica and plan_eval else 0.0,
     }
-    puntaje_base = round(sum(obt.values()))
-    descuento_pistas = round(session.pistas_usadas * penalizacion_pista)
-    puntaje = max(0, puntaje_base - descuento_pistas)
+    total_obtenido = sum(obt.values())
+    puntaje_base = _redondear(total_obtenido)
+    # El descuento va exacto (0,5 por pista) y se redondea una sola vez, sobre el puntaje: así la primera pista
+    # no sale gratis (round() de Python redondea 0,5 a 0) y la interfaz no promete más de lo que resta.
+    descuento_pistas = round(session.pistas_usadas * penalizacion_pista, 2)
+    puntaje = max(0, _redondear(total_obtenido - descuento_pistas))
 
     aprobado_desde = nivel_cfg.get("aprobado_desde", 70)
     aprobado = puntaje >= aprobado_desde

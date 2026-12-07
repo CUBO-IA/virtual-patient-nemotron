@@ -123,6 +123,24 @@ def test_maximo_de_dos_pistas():
     assert client.post(f"/api/sessions/{sid}/pista").status_code == 409
 
 
+def test_finish_no_esta_disponible_en_urgencias_y_no_filtra_el_diagnostico():
+    """/finish devolvería el diagnóstico real y las señales de alarma antes del triaje."""
+    sid = _crear()["session_id"]
+    r = client.post(f"/api/sessions/{sid}/finish", json={"diagnostico_estudiante": "infarto"})
+    assert r.status_code == 404
+    caso = sessions.get(sid).caso
+    assert caso["diagnostico"] not in r.text
+    assert sessions.get(sid).finished is False and sessions.get(sid).result is None
+
+
+def test_explicar_no_esta_disponible_en_urgencias_ni_tras_el_triaje():
+    sid = _crear()["session_id"]
+    _con_preguntas(sid, "a", "b", "c", "d")
+    assert _triaje(sid, "rojo", "emergencias").status_code == 200
+    r = client.post(f"/api/sessions/{sid}/explicar", json={"tipo": "prueba", "id": "x"})
+    assert r.status_code == 409
+
+
 # ---------------------------------------------------------------- triaje
 
 def test_triaje_exige_minimo_de_preguntas_valores_validos_y_es_unico():

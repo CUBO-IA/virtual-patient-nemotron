@@ -26,10 +26,6 @@ export default function UrgenciasPanel({
   mensajes,
   enviando,
   onSend,
-  pista,
-  onPedirPista,
-  onCerrarPista,
-  cargandoPista,
   onVozEstado,
   onEscuchando,
   vistaPrevia = false,
@@ -159,10 +155,6 @@ export default function UrgenciasPanel({
         sinEnvio={vistaPrevia || chatCerrado}
         nombre={sesion.paciente.nombre}
         nivel={null}
-        pista={pista}
-        onPedirPista={onPedirPista}
-        onCerrarPista={onCerrarPista}
-        cargandoPista={cargandoPista}
         onVozEstado={onVozEstado}
         onEscuchando={onEscuchando}
       />
