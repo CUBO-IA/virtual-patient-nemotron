@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 
-from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, casos_docente, niveles, progreso, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
+from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, casos_docente, niveles, notas, progreso, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
 from .models import ChatIn, ExplicarIn, FinishIn, PruebasRequestIn, SessionCreateIn, TriajeIn
 
 app = FastAPI(title="Paciente Virtual")
@@ -36,6 +36,7 @@ app.include_router(docente.router)
 app.include_router(asignaciones.router)
 app.include_router(progreso.router)
 app.include_router(casos_docente.router)
+app.include_router(notas.router)
 
 
 def _sse(data: dict, event: str | None = None) -> str:

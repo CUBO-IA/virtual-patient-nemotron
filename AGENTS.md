@@ -301,7 +301,7 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - Con varios intentos, la nota de la tarea es el **mejor** intento. Un estudiante en varios grupos aparece en todos; las consultas solo se atribuyen por `asignacion_id`.
 - Rutas: `GET /api/mis-tareas`, `GET /api/docente/casos`, `GET|POST /api/docente/grupos/{gid}/asignaciones`, `GET|PATCH|DELETE /api/docente/asignaciones/{aid}`, `POST …/cerrar`, `GET …/resultados.csv` (columnas «Tarea» y «Fuera de tiempo»). Solo el docente del grupo (o el admin) las usa; las ajenas dan 404.
 - Interfaz: `Tareas.jsx` (pestaña del panel docente), `MisTareas.jsx`, `BannerTarea.jsx` (tarea y cronómetro durante la consulta) y `Entrega.jsx` (pantalla «Entregado»).
-- **Pendiente:** inicio de sesión institucional (SSO/LTI), recuperar contraseña. Las tareas de urgencias están en §27.
+- **Pendiente:** inicio de sesión institucional (SSO/LTI), recuperar contraseña. Las tareas de urgencias están en §27 y las notas en §28.
 
 
 ## 25. Progreso del estudiante en la cuenta
@@ -339,3 +339,13 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - **Entrega.** `POST /api/sessions/{id}/triaje` pasa por `_salida_finish`: con `resultado_al_cierre` y plazo abierto devuelve solo `{enviado, titulo, mensaje}` (`UrgenciasPanel` llama a `onEntregado` → pantalla «Entregado»); si no, el resultado completo. `consultas.registrar` ya guardaba el triaje con `asignacion_id`, así que «Mis tareas», el detalle y el CSV del docente funcionan igual (el diagnóstico correcto no aplica: `null`).
 - Pruebas en `backend/tests/test_asignar_urgencias.py`.
 - **Pendiente:** el panel del docente no muestra aún el detalle del triaje por estudiante más allá del puntaje y lo omitido.
+
+
+## 28. Libro de notas y reportes
+
+- **Requiere cuentas.** Esquema v5: `asignaciones.peso` (1-100, por defecto 1; se fija al crear y se cambia con `PATCH`; `_publica` lo devuelve). Lógica en `backend/app/notas.py`; es solo lectura sobre `asignaciones` y `consultas`, sin variables ni dependencias nuevas.
+- **Reglas de la nota** (están también en la interfaz; si las cambias, cambia ambas): la nota de una tarea es el **mejor intento**; una tarea **cuenta** para la final de un estudiante si la entregó, o si ya cerró y estaba en el grupo cuando se creó (`asignaciones.creada_en >= miembros.unido_en`; entonces vale 0); una tarea abierta sin entregar, o creada antes de que se uniera, no cuenta. Final = promedio de las que cuentan ponderado por `peso`. No entran las prácticas libres. Las celdas tienen estado `entregada | sin_entregar | pendiente | no_aplica`.
+- `GET /api/docente/grupos/{id}/notas?escala=100|10` devuelve `{grupo, escala, tareas[{id,titulo,modo,peso,estado,tipo,caso,entregaron,promedio}], estudiantes[{nombre,correo,celdas,final,contadas}], promedio_final}` y `GET …/notas.csv` lo mismo para hoja de cálculo (números, vacío cuando no cuenta, fila de promedios, BOM, fórmulas neutralizadas con `docente._celda`). Cualquier otra escala da 422. Solo el docente del grupo o el administrador (un grupo ajeno responde 404, un estudiante 403). El docente ve las notas aunque el resultado esté diferido para el estudiante.
+- Interfaz: pestaña «Notas» del grupo (`Notas.jsx`: escala, CSV y «Imprimir o guardar como PDF» con `window.print()` y reglas `@media print` que dejan solo el libro; sin librerías de PDF) y el peso en el formulario y el detalle de la tarea (`Tareas.jsx`).
+- Pruebas en `backend/tests/test_notas.py`.
+- **Pendiente:** boletín del estudiante (hoy ve sus notas en «Mis tareas» pero no la final ponderada), notas por unidades o categorías, exportar al formato de un LMS (LTI/SSO).

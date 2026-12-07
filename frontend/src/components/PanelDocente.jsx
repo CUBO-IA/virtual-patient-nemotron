@@ -16,6 +16,7 @@ import Tareas from './Tareas.jsx'
 import Barra from './Barra.jsx'
 import Tendencia from './Tendencia.jsx'
 import CasosDocente from './CasosDocente.jsx'
+import Notas from './Notas.jsx'
 
 async function copiar(texto, avisar) {
   try {
@@ -220,7 +221,7 @@ function DetalleGrupo({ id, onVolver }) {
       {aviso && <div className="info-banner" role="status">{aviso}</div>}
 
       <div className="tabs-consulta" role="tablist" aria-label="Secciones del grupo">
-        {[['resumen', 'Resumen'], ['estudiantes', `Estudiantes (${estudiantes.length})`], ['tareas', 'Tareas'], ['resultados', 'Resultados']].map(([k, t]) => (
+        {[['resumen', 'Resumen'], ['estudiantes', `Estudiantes (${estudiantes.length})`], ['tareas', 'Tareas'], ['notas', 'Notas'], ['resultados', 'Resultados']].map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={pestana === k} className={`tab ${pestana === k ? 'activa' : ''}`} onClick={() => setPestana(k)}>
             {t}
           </button>
@@ -297,6 +298,8 @@ function DetalleGrupo({ id, onVolver }) {
       )}
 
       {pestana === 'tareas' && <Tareas grupoId={id} />}
+
+      {pestana === 'notas' && <Notas grupoId={id} nombreGrupo={grupo.nombre} />}
 
       {pestana === 'resultados' && (
         resultados === null ? <p className="cuenta-ayuda">Cargando…</p>

@@ -223,3 +223,7 @@ export const validarMiCaso = (caso) => json('/api/docente/mis-casos/validar', 'P
 export const probarDeteccion = (items, pregunta) => json('/api/docente/mis-casos/probar-deteccion', 'POST', { items, pregunta })
 export const copiarDeBiblioteca = (id) => json(`/api/docente/mis-casos/desde/${id}`, 'POST')
 export const bibliotecaCasos = () => json('/api/docente/biblioteca')
+
+// ---------------------------------------------------------------- libro de notas
+export const notasGrupo = (grupoId, escala = 100) => json(`/api/docente/grupos/${grupoId}/notas?escala=${escala}`)
+export const urlCsvNotas = (grupoId, escala = 100) => `/api/docente/grupos/${grupoId}/notas.csv?escala=${escala}`

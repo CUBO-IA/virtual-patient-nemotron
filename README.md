@@ -215,6 +215,7 @@ En la pestaña **Tareas** del panel docente creas una asignación para un grupo:
 - **Resultado diferido:** con «mostrar al cierre», el estudiante solo ve «Entregado» y recibe su puntaje cuando vence el plazo o cuando el docente pulsa **Cerrar plazo ahora**.
 - Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Una tarea también puede ser un caso del modo urgencias (triaje con reloj); el reloj y los límites los fija el caso.
 - El docente puede exportar el CSV de la tarea; los estudiantes ven sus pendientes en **Mis tareas**.
+- Cada tarea tiene un **peso**. La pestaña **Notas** del grupo muestra el libro de notas (una fila por estudiante, una columna por tarea y la nota final ponderada, sobre 100 o sobre 10), lo descarga en CSV para tu hoja de cálculo y lo imprime o guarda como PDF desde el navegador. Cuenta el mejor intento; una tarea que cerró sin entrega vale 0 y una abierta o anterior a la llegada del estudiante no cuenta.
 
 ### Casos propios
 

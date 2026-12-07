@@ -92,6 +92,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
   const [intentos, setIntentos] = useState(1)
   const [tiempo, setTiempo] = useState('')
   const [alCierre, setAlCierre] = useState(false)
+  const [peso, setPeso] = useState(1)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -131,6 +132,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
         intentos_max: Number(intentos),
         tiempo_limite_min: examen && !esUrgencias && tiempo ? Number(tiempo) : null,
         resultado_al_cierre: alCierre,
+        peso: Number(peso) || 1,
       })
       onListo()
     } catch (err) {
@@ -194,6 +196,11 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
           <input id="t-intentos" type="number" min={1} max={10} value={intentos} onChange={(e) => setIntentos(e.target.value)} required />
           <small className="cuenta-ayuda">Cuenta el mejor.</small>
         </div>
+        <div className="form-group">
+          <label htmlFor="t-peso">Peso en la nota final</label>
+          <input id="t-peso" type="number" min={1} max={100} value={peso} onChange={(e) => setPeso(e.target.value)} required />
+          <small className="cuenta-ayuda">Un examen de peso 3 vale el triple que una tarea de peso 1.</small>
+        </div>
         {examen && !esUrgencias && (
           <div className="form-group">
             <label htmlFor="t-tiempo">Minutos para entrevistar (opcional)</label>
@@ -228,6 +235,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
 function DetalleTarea({ id, onVolver }) {
   const [datos, setDatos] = useState(null)
   const [cierre, setCierre] = useState('')
+  const [pesoNuevo, setPesoNuevo] = useState(1)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
 
@@ -236,6 +244,7 @@ function DetalleTarea({ id, onVolver }) {
       const d = await verAsignacion(id)
       setDatos(d)
       setCierre(aCampo(d.asignacion.cierra_en))
+      setPesoNuevo(d.asignacion.peso)
     } catch (e) {
       setError(e.message)
     }
@@ -278,7 +287,7 @@ function DetalleTarea({ id, onVolver }) {
       <p className="cuenta-ayuda">
         {a.abre_en ? `Abre ${formatoFecha(a.abre_en)} · ` : ''}{a.cierra_en ? `Cierra ${formatoFecha(a.cierra_en)}` : 'Sin fecha de cierre'} ·{' '}
         {a.intentos_max} intento{a.intentos_max === 1 ? '' : 's'}{a.tiempo_limite_min ? ` · ${a.tiempo_limite_min} min` : ''}
-        {a.resultado_al_cierre ? ' · resultado al cierre' : ''}
+        {a.resultado_al_cierre ? ' · resultado al cierre' : ''} · peso {a.peso}
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {aviso && <div className="info-banner" role="status">{aviso}</div>}
@@ -305,6 +314,14 @@ function DetalleTarea({ id, onVolver }) {
         <label htmlFor="t-nuevo-cierre">Cambiar la fecha de cierre (vacío = sin fecha)</label>
         <div className="cuenta-fila">
           <input id="t-nuevo-cierre" type="datetime-local" value={cierre} onChange={(e) => setCierre(e.target.value)} />
+          <button className="btn">Guardar</button>
+        </div>
+      </form>
+
+      <form className="cuenta-unirse" onSubmit={(e) => { e.preventDefault(); accion(() => cambiarAsignacion(id, { peso: Number(pesoNuevo) }), 'Peso actualizado.') }}>
+        <label htmlFor="t-nuevo-peso">Peso en la nota final</label>
+        <div className="cuenta-fila">
+          <input id="t-nuevo-peso" type="number" min={1} max={100} value={pesoNuevo} onChange={(e) => setPesoNuevo(e.target.value)} required />
           <button className="btn">Guardar</button>
         </div>
       </form>

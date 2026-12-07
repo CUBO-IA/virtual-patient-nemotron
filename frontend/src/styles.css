@@ -2769,3 +2769,23 @@ tr.archivado td { opacity: 0.6; }
 
 /* Tareas de urgencias (AGENTS.md §27) */
 .urgencias-tarea { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
+
+/* Libro de notas (AGENTS.md §28) */
+.notas-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.notas-titulo-impreso { display: none; }
+.notas-tabla th small, .notas-tabla td small { display: block; font-weight: 400; font-size: 0.75rem; color: var(--text-muted-dim); }
+.notas-tabla thead th { vertical-align: bottom; }
+.notas-tabla tbody th { text-align: left; font-weight: 600; }
+.notas-apagada, .notas-cero { color: var(--text-muted-dim); }
+.notas-tabla tfoot th, .notas-tabla tfoot td { border-top: 2px solid var(--line); }
+@media print {
+  body * { visibility: hidden; }
+  .notas-reporte, .notas-reporte * { visibility: visible; }
+  .notas-reporte { position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 0; }
+  .notas-acciones { display: none; }
+  .notas-titulo-impreso { display: block; color: #000; }
+  .notas-reporte .tabla-envoltura { overflow: visible; border: none; }
+  .notas-reporte table, .notas-reporte th, .notas-reporte td { color: #000; background: #fff; border: 1px solid #444; border-collapse: collapse; }
+  .notas-reporte small, .notas-reporte .cuenta-ayuda, .notas-apagada, .notas-cero { color: #333; }
+  .notas-reporte .chip { border: 1px solid #444; color: #000; background: #fff; }
+}
