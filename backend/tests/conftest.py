@@ -13,6 +13,8 @@ from app import config
 def _config_aislada(monkeypatch):
     monkeypatch.setattr(config, "SEGUIMIENTO_DEMO", False)
     monkeypatch.setattr(config, "RAG_ENABLED", False)
+    monkeypatch.setattr(config, "AUTH_MODE", "off")
+    monkeypatch.setattr(config, "ADMIN_EMAIL", "")
 
 
 @pytest.fixture(autouse=True)
@@ -21,3 +23,12 @@ def _sesiones_en_carpeta_temporal(monkeypatch, tmp_path):
     from app import sessions
 
     monkeypatch.setattr(sessions, "DIR", tmp_path / "sesiones")
+
+
+@pytest.fixture(autouse=True)
+def _base_de_datos_temporal(monkeypatch, tmp_path):
+    """Cuentas y resultados van a una base SQLite temporal, nunca a `.datos/`; y se vacían los límites de intentos."""
+    from app import auth
+
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "datos" / "app.db")
+    auth._fallos.clear()

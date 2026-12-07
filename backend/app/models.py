@@ -5,6 +5,7 @@ class SessionCreateIn(BaseModel):
     nivel: int | None = None
     caso_id: str | None = None
     modo: str = "consulta"
+    asignacion_id: str | None = Field(default=None, max_length=64)  # empezar una tarea o examen del docente
 
 
 class ChatIn(BaseModel):

@@ -81,3 +81,12 @@ MAX_SESIONES_DISCO = int(os.getenv("MAX_SESIONES_DISCO", "500"))
 
 # Penalización en puntaje por cada pista usada (configurable por .env)
 PENALIZACION_PISTA = float(os.getenv("PENALIZACION_PISTA", "0.5"))
+
+# Cuentas y panel del docente (ver AGENTS.md §23). «off»: sin cuentas, todo anónimo como siempre (por defecto).
+# «opcional»: se puede entrar o practicar como invitado (solo las consultas con cuenta quedan guardadas para el docente).
+# «obligatoria»: hay que entrar para practicar.
+AUTH_MODE = os.getenv("AUTH_MODE", "off").strip().lower()
+DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / ".datos" / "app.db")))  # SQLite; no se sube a git
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()  # quién queda como administrador al registrarse
+SESION_AUTH_DIAS = int(os.getenv("SESION_AUTH_DIAS", "7"))
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() in ("true", "1", "yes")  # true detrás de HTTPS

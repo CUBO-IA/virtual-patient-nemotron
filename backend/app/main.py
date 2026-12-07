@@ -4,11 +4,12 @@ import random
 import time
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 
-from . import assign, avatars, config, evaluate, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
+from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
 from .models import ChatIn, ExplicarIn, FinishIn, PruebasRequestIn, SessionCreateIn, TriajeIn
 
 app = FastAPI(title="Paciente Virtual")
@@ -29,7 +30,10 @@ async def _calentar_modelos():
     t = asyncio.create_task(calentar())
     _tareas_de_fondo.add(t)
     t.add_done_callback(_tareas_de_fondo.discard)
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"], allow_credentials=True)
+app.include_router(cuentas.router)
+app.include_router(docente.router)
+app.include_router(asignaciones.router)
 
 
 def _sse(data: dict, event: str | None = None) -> str:
@@ -58,6 +62,7 @@ async def health():
     info["catalogos"] = seguimiento.catalogos_ok()
     info["seguimiento_demo"] = config.SEGUIMIENTO_DEMO
     info["urgencias"] = urgencias.disponible()
+    info["cuentas"] = config.AUTH_MODE if auth.cuentas_activas() else "off"
     info["ok"] = info["ollama"] and info["modelo_disponible"] and info["datos"] and info["niveles"]
     return info
 
@@ -107,8 +112,90 @@ def _paciente_publico(persona: dict, caso: dict) -> dict:
     }
 
 
+def _payload_consulta(s: sessions.Session, reanudada: bool = False) -> dict:
+    """Lo que el cliente recibe al empezar (o retomar) una consulta. Nada del contenido oculto del caso."""
+    cfg_nivel = s.nivel
+    guia = niveles.guia_publica() if cfg_nivel.get("guia_anamnesis") else None
+    datos = {
+        "session_id": s.id,
+        "paciente": _paciente_publico(s.persona, s.caso),
+        "motivo_consulta": s.caso["motivo_consulta"],
+        "signos_vitales": signos.activo(s.caso),
+        "nivel": {
+            "id": cfg_nivel["id"],
+            "nombre": cfg_nivel["nombre"],
+            "max_preguntas": cfg_nivel.get("max_preguntas"),
+            "pistas": cfg_nivel.get("pistas"),
+            "guia_anamnesis": guia,
+            "diferenciales_requeridos": cfg_nivel.get("diferenciales_requeridos", 0),
+        },
+        # Qué módulos de SEGUIMIENTO.md están activos en esta sesión (nada del contenido del caso).
+        "modulos": {
+            "pruebas": s.modulos_activos.get("pruebas") or False,
+            "plan": bool(s.modulos_activos.get("plan")),
+            "seguimiento": bool(s.modulos_activos.get("seguimiento")),
+        },
+        "revision_clinica": seguimiento.resumen_revision(s.caso),
+    }
+    if s.asignacion_id:
+        datos["asignacion"] = asignaciones.descripcion_de_sesion(s)
+    if reanudada:
+        datos["reanudada"] = True
+        datos["mensajes"] = [{"role": m["role"], "content": m["content"]} for m in s.mensajes]
+        datos["signos_tomados"] = s.signos_tomados
+    return datos
+
+
+def _iniciar_tarea(usuario: dict, asignacion_id: str) -> dict:
+    """Empieza (o retoma) una tarea o examen. El servidor decide el caso, el nivel y las reglas; el cliente no."""
+    a = asignaciones.validar_inicio(usuario, asignacion_id)
+    pendiente = asignaciones.intento_en_curso(usuario["id"], asignacion_id)
+    if pendiente:
+        previa = sessions.get(pendiente)
+        if previa and not previa.finished:
+            return _payload_consulta(previa, reanudada=True)  # recargó la página: sigue donde iba, sin gastar otro intento
+    examen = a["modo"] == "examen"
+    try:
+        cfg_nivel = niveles.obtener_nivel(a["nivel"])
+        if examen:
+            cfg_nivel = asignaciones.reglas_examen(cfg_nivel)
+        caso, persona = assign.sortear(caso_id=a["caso_id"], nivel=cfg_nivel, casos_recientes=[])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except (FileNotFoundError, RuntimeError) as e:
+        raise HTTPException(503, str(e))
+    sid = db.nuevo_id()
+    asignaciones.reservar_intento(sid, a["id"], usuario["id"], a["intentos_max"])
+    try:
+        s = sessions.create(
+            caso, persona, nivel=cfg_nivel, modo="consulta", usuario_id=usuario["id"], id=sid, asignacion_id=a["id"],
+            examen=examen, limite_seg=a["tiempo_limite_min"] * 60 if a["tiempo_limite_min"] else None,
+            resultado_diferido=bool(a["resultado_al_cierre"]),
+        )
+    except Exception:
+        asignaciones.liberar_intento(sid)
+        raise
+    return _payload_consulta(s)
+
+
+def _salida_finish(s: sessions.Session):
+    """Resultado que ve el estudiante: completo, o solo la confirmación si el docente lo publica al cierre."""
+    if s.resultado_diferido and asignaciones.sigue_abierta(s.asignacion_id):
+        desc = asignaciones.descripcion_de_sesion(s) or {}
+        return {"enviado": True, "titulo": desc.get("titulo"), "mensaje": "Entregaste tu consulta. Verás tu resultado cuando cierre el plazo."}
+    return s.result
+
+
 @app.post("/api/sessions")
-async def crear_sesion(body: SessionCreateIn | None = None):
+async def crear_sesion(request: Request, body: SessionCreateIn | None = None):
+    usuario = auth.usuario_actual(request)
+    if config.AUTH_MODE == "obligatoria" and not usuario:
+        raise HTTPException(401, "Inicia sesión para practicar.")
+    usuario_id = usuario["id"] if usuario else None
+    if body and body.asignacion_id:
+        if not usuario:
+            raise HTTPException(401, "Inicia sesión para hacer la tarea.")
+        return await run_in_threadpool(_iniciar_tarea, usuario, body.asignacion_id)  # usa SQLite: fuera del bucle de eventos
     nivel_id = body.nivel if body else None
     caso_id = body.caso_id if body else None
     modo = body.modo if body else "consulta"
@@ -124,7 +211,7 @@ async def crear_sesion(body: SessionCreateIn | None = None):
         except urgencias.UrgenciasError as e:
             raise HTTPException(e.status, e.mensaje)
         persona = random.choice(compatibles)
-        s = sessions.create(caso, persona, nivel={"id": 1}, modo="urgencias")
+        s = sessions.create(caso, persona, nivel={"id": 1}, modo="urgencias", usuario_id=usuario_id)
         return {
             "session_id": s.id,
             "modo": "urgencias",
@@ -150,30 +237,8 @@ async def crear_sesion(body: SessionCreateIn | None = None):
     except (FileNotFoundError, RuntimeError) as e:
         raise HTTPException(503, str(e))
 
-    s = sessions.create(caso, persona, nivel=cfg_nivel, modo=modo)
-
-    guia = niveles.guia_publica() if cfg_nivel.get("guia_anamnesis") else None
-    return {
-        "session_id": s.id,
-        "paciente": _paciente_publico(persona, caso),
-        "motivo_consulta": caso["motivo_consulta"],
-        "signos_vitales": signos.activo(caso),
-        "nivel": {
-            "id": cfg_nivel["id"],
-            "nombre": cfg_nivel["nombre"],
-            "max_preguntas": cfg_nivel.get("max_preguntas"),
-            "pistas": cfg_nivel.get("pistas"),
-            "guia_anamnesis": guia,
-            "diferenciales_requeridos": cfg_nivel.get("diferenciales_requeridos", 0),
-        },
-        # Qué módulos de SEGUIMIENTO.md están activos en esta sesión (nada del contenido del caso).
-        "modulos": {
-            "pruebas": s.modulos_activos.get("pruebas") or False,
-            "plan": bool(s.modulos_activos.get("plan")),
-            "seguimiento": bool(s.modulos_activos.get("seguimiento")),
-        },
-        "revision_clinica": seguimiento.resumen_revision(caso),
-    }
+    s = sessions.create(caso, persona, nivel=cfg_nivel, modo=modo, usuario_id=usuario_id)
+    return _payload_consulta(s)
 
 
 @app.post("/api/sessions/{session_id}/signos")
@@ -217,6 +282,8 @@ async def chat(session_id: str, body: ChatIn):
         raise HTTPException(409, "La consulta ya terminó. Pulsa «Nuevo paciente».")
     if s.busy:
         raise HTTPException(409, "El paciente aún está respondiendo.")
+    if s.limite_seg and time.time() - s.creada_en >= s.limite_seg:
+        raise HTTPException(409, "Se acabó el tiempo para entrevistar. Entrega tu diagnóstico.")
     if s.modo == "urgencias":
         try:
             urgencias.verificar_limites(s)
@@ -301,6 +368,7 @@ async def enviar_triaje(session_id: str, body: TriajeIn):
         raise HTTPException(e.status, e.mensaje)
     s.finished = True
     sessions.guardar(s)
+    consultas.registrar(s, s.triaje)
     return s.triaje
 
 
@@ -446,6 +514,8 @@ async def explicar_decision(session_id: str, body: ExplicarIn):
     s = _get_session(session_id)
     if not s.finished or s.modo == "urgencias":
         raise HTTPException(409, "Las explicaciones están disponibles al terminar la consulta.")
+    if s.examen and await run_in_threadpool(asignaciones.sigue_abierta, s.asignacion_id):
+        raise HTTPException(409, "Las explicaciones de un examen se publican cuando cierra el plazo.")
     if body.tipo not in explicar.TIPOS:
         raise HTTPException(422, "Tipo de decisión no válido.")
     res = await explicar.explicar(s, s.caso, body.tipo, body.id)
@@ -461,7 +531,7 @@ async def terminar(session_id: str, body: FinishIn):
         # La evaluación completa revelaría el diagnóstico y las señales de alarma: en urgencias se usa /triaje.
         raise HTTPException(404, "Esta sesión es de urgencias: usa el triaje para terminar.")
     if s.result:
-        return s.result
+        return _salida_finish(s)
     if s.busy:
         raise HTTPException(409, "El paciente aún está respondiendo.")
 
@@ -495,4 +565,5 @@ async def terminar(session_id: str, body: FinishIn):
     finally:
         s.unlock()
     sessions.guardar(s)
-    return s.result
+    consultas.registrar(s, s.result, body.diagnostico_estudiante.strip())
+    return _salida_finish(s)

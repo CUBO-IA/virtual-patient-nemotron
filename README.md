@@ -186,6 +186,34 @@ Ollama y Docker trabajan en segundo plano; para que el público los vea, abre es
 
 La insignia junto al título de la app (● En línea / Sin LLM) indica si el modelo responde.
 
+## Cuentas y panel del docente (opcional)
+
+Por defecto la app es anónima, sin cuentas. Para usarla con un curso, actívalas en el `.env`:
+
+```
+AUTH_MODE=opcional                 # «obligatoria» exige entrar para practicar; «off» (por defecto) las apaga
+ADMIN_EMAIL=tu.correo@universidad.edu
+COOKIE_SECURE=true                 # solo si sirves la app por HTTPS
+```
+
+1. Crea tu cuenta con ese correo: queda como administrador. (Sin `ADMIN_EMAIL`, la primera cuenta creada desde el mismo equipo es la administradora; no lo uses así en un servidor.)
+2. En **Panel docente** crea un grupo y comparte su código de 6 caracteres. Para sumar a otro docente, genera un código de invitación (un solo uso).
+3. Los estudiantes crean su cuenta con el código del grupo y practican como siempre. Tú ves el resumen (qué preguntas omiten más, promedio por caso), sus resultados y puedes exportarlos a CSV.
+
+- **Privacidad:** el docente ve resultados (puntaje, preguntas omitidas, el diagnóstico que escribieron), no las conversaciones. El estudiante puede borrar su cuenta y todos sus resultados.
+- Los datos van a SQLite (`.datos/app.db`, o `DB_PATH`); haz copia de ese archivo si lo usas en serio. Las contraseñas se guardan con scrypt.
+- Aún no incluye: inicio de sesión institucional (SSO/LTI) ni recuperación de contraseña.
+
+### Tareas y exámenes
+
+En la pestaña **Tareas** del panel docente creas una asignación para un grupo: un caso (el que elijas o uno al azar), el nivel, una ventana de apertura y cierre, el número de intentos y, si quieres, un límite de tiempo.
+
+- **Práctica:** como una consulta normal, con pistas y guía de anamnesis.
+- **Examen:** sin pistas ni guía, sin «¿Por qué?» hasta que cierre el plazo y con el cronómetro aplicado en el servidor (pasado el límite ya no se puede preguntar; el diagnóstico y el plan sí se pueden entregar, marcados «fuera de tiempo»).
+- **Resultado diferido:** con «mostrar al cierre», el estudiante solo ve «Entregado» y recibe su puntaje cuando vence el plazo o cuando el docente pulsa **Cerrar plazo ahora**.
+- Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Las urgencias no se pueden asignar todavía.
+- El docente puede exportar el CSV de la tarea; los estudiantes ven sus pendientes en **Mis tareas**.
+
 ## Módulos clínicos: pruebas, plan y control
 
 Cierran el ciclo clínico después de la entrevista. Detalle del diseño en [SEGUIMIENTO.md](SEGUIMIENTO.md).
