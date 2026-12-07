@@ -399,17 +399,32 @@ async def _audio_paciente(session_id: str, texto: str) -> Response:
     if len(limpio) > 4000:
         raise HTTPException(422, "El texto es demasiado largo para leerlo en voz alta.")
     voz, perfil = tts_service.voz_y_perfil_persona(s.persona)
+    cabeceras = {"Cache-Control": "private, max-age=3600"}
+    guardado = tts_service.desde_cache(limpio, voz, perfil)
+    if guardado is not None:  # volver a escuchar un mensaje es instantáneo
+        return Response(content=guardado, media_type="audio/mpeg", headers=cabeceras)
+
+    # El audio se reenvía a medida que Edge TTS lo produce: empieza a sonar tras el primer trozo (≈0,7 s) en vez de
+    # esperar el MP3 completo. Se espera aquí al primer trozo para poder responder 422/503 si el servicio falla.
+    trozos = tts_service.stream_audio(limpio, voz, perfil)
     try:
-        audio_bytes = await tts_service.sintetizar_bytes(limpio, voz, perfil)
+        primero = await trozos.__anext__()
     except ValueError as e:
         raise HTTPException(422, str(e))
+    except StopAsyncIteration:
+        raise HTTPException(503, "No se pudo generar la voz: el servicio no devolvió audio.")
     except Exception as e:
         raise HTTPException(503, f"No se pudo generar la voz. Revisa la conexión a internet. ({e})")
-    return Response(
-        content=audio_bytes,
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "private, max-age=3600"},
-    )
+
+    async def cuerpo():
+        try:
+            yield primero
+            async for trozo in trozos:
+                yield trozo
+        finally:
+            await trozos.aclose()  # si el navegador corta (pausa, otro mensaje), se libera la conexión con el servicio
+
+    return StreamingResponse(cuerpo(), media_type="audio/mpeg", headers=cabeceras)
 
 
 @app.get("/api/sessions/{session_id}/tts")
