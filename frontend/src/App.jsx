@@ -15,6 +15,7 @@ import {
   cerrarSesionCuenta,
   misTareas,
   estadoPruebas,
+  miProgreso,
 } from './api.js'
 import Chat from './components/Chat.jsx'
 import PatientCard from './components/PatientCard.jsx'
@@ -36,6 +37,7 @@ import {
   estaNivelDesbloqueado,
   registrarConsulta,
   setModoDemo,
+  usarProgresoDeCuenta,
 } from './progress.js'
 
 const CLAVE_INTRO = 'pv_intro_vista'
@@ -70,6 +72,8 @@ export default function App() {
   // Cuentas (AGENTS.md §23): «off» = anónimo como siempre; «opcional» y «obligatoria» muestran el acceso
   const [cuentas, setCuentas] = useState('off')
   const [usuario, setUsuario] = useState(null)
+  // Sube cada vez que cambia el progreso de la cuenta, para que Mi progreso y los niveles se vuelvan a leer
+  const [progresoVersion, setProgresoVersion] = useState(0)
   // Tareas y exámenes del docente (AGENTS.md §24)
   const [tareasPendientes, setTareasPendientes] = useState(0)
   const [tiempoAgotado, setTiempoAgotado] = useState(false)
@@ -273,6 +277,25 @@ export default function App() {
       setCargando(false)
     }
   }
+
+  /** Trae el progreso de la cuenta (o vuelve al local si no hay cuenta). Si el servidor falla, queda el local. */
+  const sincronizarProgreso = useCallback(async (conCuenta) => {
+    if (!conCuenta) {
+      usarProgresoDeCuenta(null)
+      setProgresoVersion((v) => v + 1)
+      return
+    }
+    try {
+      usarProgresoDeCuenta(await miProgreso())
+    } catch {
+      usarProgresoDeCuenta(null)
+    }
+    setProgresoVersion((v) => v + 1)
+  }, [])
+
+  useEffect(() => {
+    sincronizarProgreso(Boolean(usuario?.id))
+  }, [usuario?.id, sincronizarProgreso])
 
   /** Ir a otra pantalla pidiendo confirmación si hay una consulta a medias. */
   function irA(destino) {
@@ -484,7 +507,9 @@ export default function App() {
 
       // Guardar consulta en progreso local (las tareas del docente no cuentan para «Mi progreso»)
       const d = res.desglose || {}
-      if (!sesion?.asignacion) registrarConsulta({
+      if (!sesion?.asignacion && usuario) {
+        await sincronizarProgreso(true) // el servidor ya guardó esta consulta al terminarla
+      } else if (!sesion?.asignacion) registrarConsulta({
         nivel: res.nivel?.id || sesion?.nivel?.id || 1,
         caso_id: res.caso_id,
         diagnostico_real: res.diagnostico_real,
@@ -686,7 +711,10 @@ export default function App() {
         {/* Pantalla: Mi progreso (§6.2) */}
         {fase === 'progreso' && (
           <Progress
+            usuario={usuario}
+            version={progresoVersion}
             onVolver={() => setFase('inicio')}
+            onCambio={() => sincronizarProgreso(true)}
             niveles={configNiveles.niveles}
           />
         )}

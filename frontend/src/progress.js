@@ -3,6 +3,25 @@ const STORAGE_KEY = 'pv_progreso_v1'
 const MAX_HISTORIAL = 200
 const VERSION_ACTUAL = 2 // v2: añade pruebas_puntaje, plan_puntaje y alertas_seguridad por consulta
 
+// Con una cuenta, el historial sale del servidor (AGENTS.md §25) y sigue al estudiante entre equipos. Se guarda aquí
+// para que el resto de la interfaz lea el progreso igual que antes, de forma síncrona. Sin cuenta es `null` y manda
+// el progreso local. El interruptor del modo demostración es del navegador en ambos casos.
+let deCuenta = null
+
+/** Activa (con los datos de `GET /api/mi-progreso`) o desactiva (`null`) el progreso guardado en la cuenta. */
+export function usarProgresoDeCuenta(datos) {
+  deCuenta = datos || null
+}
+
+export function hayProgresoDeCuenta() {
+  return deCuenta !== null
+}
+
+/** Resumen del servidor (qué se le olvida más, tendencia), o `null` si no hay cuenta. */
+export function resumenDeCuenta() {
+  return deCuenta ? { resumen: deCuenta.resumen, importadas: deCuenta.importadas } : null
+}
+
 function crearProgresoInicial() {
   return {
     version: VERSION_ACTUAL,
@@ -27,7 +46,8 @@ function migrar(progreso) {
   }
 }
 
-export function cargarProgreso() {
+/** El progreso guardado en este navegador, sin mezclar lo de la cuenta. */
+export function cargarProgresoLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return crearProgresoInicial()
@@ -39,6 +59,11 @@ export function cargarProgreso() {
     console.warn('No se pudo leer localStorage para el progreso:', e)
   }
   return crearProgresoInicial()
+}
+
+export function cargarProgreso() {
+  const local = cargarProgresoLocal()
+  return deCuenta ? { ...local, historial: deCuenta.historial } : local
 }
 
 export function guardarProgreso(progreso) {
@@ -58,7 +83,9 @@ export function guardarProgreso(progreso) {
 }
 
 export function registrarConsulta(registro) {
-  const progreso = cargarProgreso()
+  // Con cuenta el servidor ya guardó la consulta al terminarla; aquí solo se vuelve a leer (ver `App.jsx`).
+  if (deCuenta) return cargarProgreso()
+  const progreso = cargarProgresoLocal()
   progreso.historial.push({
     fecha: new Date().toISOString(),
     nivel: registro.nivel || 1,
@@ -77,7 +104,7 @@ export function registrarConsulta(registro) {
 }
 
 export function setModoDemo(activo) {
-  const progreso = cargarProgreso()
+  const progreso = cargarProgresoLocal()
   progreso.modo_demo = !!activo
   guardarProgreso(progreso)
   return progreso

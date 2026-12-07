@@ -54,13 +54,14 @@ def _fecha(ts: float | None) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M") if ts else ""
 
 
-def _filas_resultados(con, grupo_id: str, limite: int = MAX_FILAS):
+def _filas_resultados(con, grupo_id: str, limite: int = MAX_FILAS, estudiante_id: str | None = None):
+    solo = " WHERE c.usuario_id = ?" if estudiante_id else ""
     return con.execute(
         "SELECT c.*, u.nombre AS estudiante, u.email AS correo, a.titulo AS tarea FROM consultas c "
         "JOIN miembros m ON m.usuario_id = c.usuario_id AND m.grupo_id = ? AND c.terminada_en >= m.unido_en "
-        "JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN asignaciones a ON a.id = c.asignacion_id "
-        "ORDER BY c.terminada_en DESC LIMIT ?",
-        (grupo_id, limite),
+        "AND c.origen = 'servidor' JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN asignaciones a ON a.id = c.asignacion_id"
+        f"{solo} ORDER BY c.terminada_en DESC LIMIT ?",
+        (grupo_id, *((estudiante_id,) if estudiante_id else ()), limite),
     ).fetchall()
 
 
@@ -97,7 +98,7 @@ def listar_grupos(usuario: dict = Depends(auth.requerir_docente)):
             "SELECT g.id, g.nombre, g.codigo, g.archivado, g.creado_en, u.nombre AS docente, "
             "(SELECT COUNT(*) FROM miembros m WHERE m.grupo_id = g.id) AS estudiantes, "
             "(SELECT COUNT(*) FROM consultas c JOIN miembros m ON m.usuario_id = c.usuario_id AND m.grupo_id = g.id "
-            " AND c.terminada_en >= m.unido_en) AS consultas "
+            " AND c.terminada_en >= m.unido_en AND c.origen = 'servidor') AS consultas "
             f"FROM grupos g JOIN usuarios u ON u.id = g.docente_id {filtro} ORDER BY g.archivado, g.creado_en DESC",
             args,
         ).fetchall()
@@ -151,6 +152,48 @@ def archivar_grupo(grupo_id: str, body: ArchivarIn, usuario: dict = Depends(auth
         _grupo_o_404(con, usuario, grupo_id)
         con.execute("UPDATE grupos SET archivado = ? WHERE id = ?", (int(body.archivar), grupo_id))
     return {"ok": True, "archivado": body.archivar}
+
+
+@router.get("/docente/grupos/{grupo_id}/estudiantes/{estudiante_id}")
+def ver_estudiante(grupo_id: str, estudiante_id: str, usuario: dict = Depends(auth.requerir_docente)):
+    """Evolución de un estudiante del grupo: resultados desde que se unió (nunca la conversación) y en qué falla más."""
+    with db.conexion() as con:
+        _grupo_o_404(con, usuario, grupo_id)
+        m = con.execute(
+            "SELECT u.id, u.nombre, u.email, mi.unido_en FROM miembros mi JOIN usuarios u ON u.id = mi.usuario_id "
+            "WHERE mi.grupo_id = ? AND mi.usuario_id = ?",
+            (grupo_id, estudiante_id),
+        ).fetchone()
+        if not m:  # un estudiante de otro grupo responde igual que uno inexistente
+            raise HTTPException(404, "No encontré a ese estudiante en el grupo.")
+        filas = _filas_resultados(con, grupo_id, 500, estudiante_id)
+    cronologicas = list(reversed(filas))
+    omitidos, banderas = Counter(), Counter()
+    for f in filas:
+        d = json.loads(f["detalle"])
+        omitidos.update(set(d.get("faltantes", [])))
+        banderas.update(set(d.get("banderas_faltantes", [])))
+    medidos = [f for f in filas if f["diagnostico_correcto"] is not None]
+    por_nivel = []
+    for nivel in sorted({f["nivel"] for f in filas if f["nivel"] is not None}):
+        de_nivel = [f for f in filas if f["nivel"] == nivel]
+        por_nivel.append({"nivel": nivel, "consultas": len(de_nivel), "promedio": round(statistics.mean(f["puntaje"] for f in de_nivel), 1)})
+    n = len(filas)
+    return {
+        "estudiante": {"id": m["id"], "nombre": m["nombre"], "correo": m["email"], "unido_en": m["unido_en"]},
+        "resumen": {
+            "consultas": n,
+            "promedio": round(statistics.mean(f["puntaje"] for f in filas), 1) if filas else None,
+            "mejor": max((f["puntaje"] for f in filas), default=None),
+            "diagnosticos_acertados": round(100 * sum(1 for f in medidos if f["diagnostico_correcto"]) / len(medidos)) if medidos else None,
+            "pistas": sum(f["pistas"] for f in filas),
+            "por_nivel": por_nivel,
+            "tendencia": [f["puntaje"] for f in cronologicas[-20:]],
+            "olvidos_frecuentes": _top(omitidos, n, 5),
+            "banderas_frecuentes": _top(banderas, n, 5),
+        },
+        "resultados": [_resultado_publico(f) for f in filas],
+    }
 
 
 @router.delete("/docente/grupos/{grupo_id}/estudiantes/{estudiante_id}")

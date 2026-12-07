@@ -200,3 +200,8 @@ export const cambiarAsignacion = (id, cambios) => json(`/api/docente/asignacione
 export const cerrarAsignacion = (id) => json(`/api/docente/asignaciones/${id}/cerrar`, 'POST')
 export const borrarAsignacion = (id) => json(`/api/docente/asignaciones/${id}`, 'DELETE')
 export const urlCsvAsignacion = (id) => `/api/docente/asignaciones/${id}/resultados.csv`
+
+// ---------------------------------------------------------------- progreso en la cuenta
+export const miProgreso = () => json('/api/mi-progreso')
+export const importarProgreso = (historial) => json('/api/mi-progreso/importar', 'POST', { historial })
+export const verEstudiante = (grupoId, estudianteId) => json(`/api/docente/grupos/${grupoId}/estudiantes/${estudianteId}`)

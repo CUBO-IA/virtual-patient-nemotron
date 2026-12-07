@@ -1,21 +1,78 @@
 import { useRef, useState } from 'react'
+import { importarProgreso } from '../api.js'
 import {
   borrarProgreso,
   cargarProgreso,
+  cargarProgresoLocal,
   exportarProgresoArchivo,
+  hayProgresoDeCuenta,
   importarProgresoArchivo,
   obtenerEstadisticasNivel,
+  resumenDeCuenta,
 } from '../progress.js'
+import Barra from './Barra.jsx'
+import Tendencia from './Tendencia.jsx'
 
 const TOTAL_CASOS_CATALOGO = 8
 
-export default function Progress({ onVolver, niveles = [] }) {
-  const [progreso, setProgreso] = useState(cargarProgreso())
+/** Campos que acepta el servidor al subir el historial de este navegador. */
+function paraSubir(h) {
+  return {
+    fecha: h.fecha,
+    nivel: h.nivel || 1,
+    caso_id: h.caso_id,
+    diagnostico_real: h.diagnostico_real ? String(h.diagnostico_real).slice(0, 200) : null,
+    puntaje: Math.max(0, Math.min(100, Math.round(h.puntaje || 0))),
+    diagnostico_correcto: !!h.diagnostico_correcto,
+    pistas_usadas: Math.min(50, h.pistas_usadas || 0),
+    preguntas_usadas: Math.min(500, h.preguntas_usadas || 0),
+    pruebas_puntaje: h.pruebas_puntaje ?? null,
+    plan_puntaje: h.plan_puntaje ?? null,
+    alertas_seguridad: h.alertas_seguridad ?? null,
+  }
+}
+
+function yaSubido(usuario) {
+  try {
+    return localStorage.getItem(`pv_progreso_subido_${usuario?.id}`) === '1'
+  } catch {
+    return false
+  }
+}
+
+export default function Progress({ onVolver, niveles = [], usuario = null, onCambio = async () => {} }) {
+  // Se lee en cada render: con cuenta, `App` vuelve a pintar esta pantalla cuando llegan los datos del servidor.
+  const [, setTick] = useState(0)
+  const progreso = cargarProgreso()
+  const enCuenta = hayProgresoDeCuenta()
+  const deCuenta = resumenDeCuenta()
+  const locales = enCuenta ? cargarProgresoLocal().historial : []
+  const [subiendo, setSubiendo] = useState(false)
+  const [subido, setSubido] = useState(() => yaSubido(usuario))
   const [mensaje, setMensaje] = useState(null)
   const fileInputRef = useRef(null)
 
   function refrescar() {
-    setProgreso(cargarProgreso())
+    setTick((n) => n + 1)
+  }
+
+  async function subirHistorial() {
+    setSubiendo(true)
+    try {
+      const r = await importarProgreso(locales.map(paraSubir))
+      try {
+        localStorage.setItem(`pv_progreso_subido_${usuario?.id}`, '1')
+      } catch {
+        /* sin almacenamiento: el servidor ignora los repetidos */
+      }
+      setSubido(true)
+      await onCambio()
+      setMensaje(`Subí ${r.importadas} consulta${r.importadas === 1 ? '' : 's'} a tu cuenta${r.descartadas ? ` (${r.descartadas} no se pudieron usar)` : ''}.`)
+    } catch (e) {
+      alert(e.message)
+    } finally {
+      setSubiendo(false)
+    }
   }
 
   function manejarBorrar() {
@@ -86,6 +143,18 @@ export default function Progress({ onVolver, niveles = [] }) {
         </div>
       )}
 
+      {enCuenta && locales.length > 0 && !subido && (
+        <div className="info-banner progreso-subir" role="status">
+          <span>
+            <i className="bi bi-cloud-arrow-up" /> Tienes {locales.length} consulta{locales.length === 1 ? '' : 's'} guardada{locales.length === 1 ? '' : 's'} solo
+            en este navegador. Súbelas a tu cuenta para verlas desde cualquier equipo. Tu docente no las verá.
+          </span>
+          <button type="button" className="btn" onClick={subirHistorial} disabled={subiendo}>
+            {subiendo ? 'Subiendo…' : 'Subir a mi cuenta'}
+          </button>
+        </div>
+      )}
+
       {/* Resumen por niveles */}
       <div className="progress-stats-grid">
         {niveles.map((n) => {
@@ -109,6 +178,42 @@ export default function Progress({ onVolver, niveles = [] }) {
           )
         })}
       </div>
+
+      {deCuenta && deCuenta.resumen.consultas > 0 && (
+        <section className="progreso-cuenta">
+          <h3><i className="bi bi-graph-up" /> Tu evolución</h3>
+          <div className="progreso-cuenta-cols">
+            <div>
+              <Tendencia puntajes={progreso.historial.slice(-20).map((h) => h.puntaje)} />
+              {deCuenta.resumen.promedio_previas !== null && (
+                <p className="progreso-nota">
+                  Promedio de tus últimas 5 consultas: <strong>{deCuenta.resumen.promedio_ultimas}</strong> (las 5 anteriores: {deCuenta.resumen.promedio_previas}).
+                </p>
+              )}
+            </div>
+            {deCuenta.resumen.olvidos_frecuentes.length > 0 && (
+              <div>
+                <h4>Lo que más se te olvida preguntar</h4>
+                <ul className="docente-barras">
+                  {deCuenta.resumen.olvidos_frecuentes.map((i) => (
+                    <Barra key={i.texto} texto={i.texto} porcentaje={i.porcentaje} detalle={`${i.veces} de ${deCuenta.resumen.consultas}`} />
+                  ))}
+                </ul>
+              </div>
+            )}
+            {deCuenta.resumen.banderas_frecuentes.length > 0 && (
+              <div>
+                <h4>Señales de alarma que pasas por alto</h4>
+                <ul className="docente-barras">
+                  {deCuenta.resumen.banderas_frecuentes.map((i) => (
+                    <Barra key={i.texto} texto={i.texto} porcentaje={i.porcentaje} detalle={`${i.veces} de ${deCuenta.resumen.consultas}`} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Mapa de enfermedades */}
       <section className="enfermedades-section">
@@ -211,20 +316,28 @@ export default function Progress({ onVolver, niveles = [] }) {
           <i className="bi bi-download" /> Exportar progreso (JSON)
         </button>
 
-        <button type="button" className="btn" onClick={() => fileInputRef.current?.click()}>
-          <i className="bi bi-upload" /> Importar progreso
-        </button>
-        <input
-          type="file"
-          accept=".json"
-          ref={fileInputRef}
-          style={{ display: 'none' }}
-          onChange={manejarImportar}
-        />
+        {enCuenta ? (
+          <p className="progreso-nota">
+            Tu progreso se guarda en tu cuenta. Solo se elimina si borras la cuenta desde «Mi cuenta».
+          </p>
+        ) : (
+          <>
+            <button type="button" className="btn" onClick={() => fileInputRef.current?.click()}>
+              <i className="bi bi-upload" /> Importar progreso
+            </button>
+            <input
+              type="file"
+              accept=".json"
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              onChange={manejarImportar}
+            />
 
-        <button type="button" className="btn danger" onClick={manejarBorrar}>
-          <i className="bi bi-trash3" /> Reiniciar mi progreso
-        </button>
+            <button type="button" className="btn danger" onClick={manejarBorrar}>
+              <i className="bi bi-trash3" /> Reiniciar mi progreso
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

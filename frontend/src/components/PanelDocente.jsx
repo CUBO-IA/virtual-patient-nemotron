@@ -8,10 +8,13 @@ import {
   quitarEstudiante,
   resultadosGrupo,
   urlCsvGrupo,
+  verEstudiante,
   verGrupo,
 } from '../api.js'
 import { formatoFecha } from './MiCuenta.jsx'
 import Tareas from './Tareas.jsx'
+import Barra from './Barra.jsx'
+import Tendencia from './Tendencia.jsx'
 
 async function copiar(texto, avisar) {
   try {
@@ -128,18 +131,6 @@ export default function PanelDocente({ usuario }) {
   )
 }
 
-function Barra({ texto, porcentaje, detalle }) {
-  return (
-    <li className="docente-barra">
-      <span>{texto}</span>
-      <span className="docente-barra-pista" aria-hidden="true">
-        <span style={{ width: `${Math.min(100, porcentaje)}%` }} />
-      </span>
-      <span className="docente-barra-valor">{porcentaje} % <small>({detalle})</small></span>
-    </li>
-  )
-}
-
 function DetalleGrupo({ id, onVolver }) {
   const [pestana, setPestana] = useState('resumen')
   const [grupo, setGrupo] = useState(null)
@@ -147,6 +138,7 @@ function DetalleGrupo({ id, onVolver }) {
   const [stats, setStats] = useState(null)
   const [resultados, setResultados] = useState(null)
   const [expandido, setExpandido] = useState(null)
+  const [estudianteAbierto, setEstudianteAbierto] = useState(null)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
 
@@ -270,7 +262,11 @@ function DetalleGrupo({ id, onVolver }) {
         </>
       )}
 
-      {pestana === 'estudiantes' && (
+      {pestana === 'estudiantes' && estudianteAbierto && (
+        <DetalleEstudiante grupoId={id} estudianteId={estudianteAbierto} onVolver={() => setEstudianteAbierto(null)} />
+      )}
+
+      {pestana === 'estudiantes' && !estudianteAbierto && (
         estudiantes.length === 0 ? (
           <p className="cuenta-ayuda">Nadie se ha unido todavía. Comparte el código <strong>{grupo.codigo}</strong>.</p>
         ) : (
@@ -280,7 +276,7 @@ function DetalleGrupo({ id, onVolver }) {
               <tbody>
                 {estudiantes.map((e) => (
                   <tr key={e.id}>
-                    <td>{e.nombre}</td><td>{e.correo}</td><td>{e.consultas}</td><td>{e.promedio ?? SIN_DATO}</td><td>{formatoFecha(e.ultima)}</td>
+                    <td><button type="button" className="btn-enlace" onClick={() => setEstudianteAbierto(e.id)}>{e.nombre}</button></td><td>{e.correo}</td><td>{e.consultas}</td><td>{e.promedio ?? SIN_DATO}</td><td>{formatoFecha(e.ultima)}</td>
                     <td><button type="button" className="btn btn-mini" onClick={() => quitar(e)} aria-label={`Quitar a ${e.nombre} del grupo`}>Quitar</button></td>
                   </tr>
                 ))}
@@ -309,6 +305,77 @@ function DetalleGrupo({ id, onVolver }) {
         )
       )}
     </section>
+  )
+}
+
+/** Evolución de un estudiante: resumen, en qué falla más y sus resultados (nunca la conversación). */
+function DetalleEstudiante({ grupoId, estudianteId, onVolver }) {
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+  const [expandido, setExpandido] = useState(null)
+
+  useEffect(() => {
+    let vigente = true
+    verEstudiante(grupoId, estudianteId)
+      .then((d) => vigente && setDatos(d))
+      .catch((e) => vigente && setError(e.message))
+    return () => { vigente = false }
+  }, [grupoId, estudianteId])
+
+  if (error) return <p className="error" role="alert">{error} <button type="button" className="btn btn-mini" onClick={onVolver}>Volver</button></p>
+  if (!datos) return <p className="cuenta-ayuda">Cargando…</p>
+  const { estudiante: e, resumen: r, resultados } = datos
+  return (
+    <div className="estudiante-detalle">
+      <div>
+        <button type="button" className="btn btn-mini" onClick={onVolver}>← Estudiantes</button>
+        <h3>{e.nombre} <small className="cuenta-ayuda">{e.correo}</small></h3>
+        <p className="cuenta-ayuda">Se cuentan las consultas hechas desde que se unió al grupo ({formatoFecha(e.unido_en)}).</p>
+      </div>
+      {r.consultas === 0 ? (
+        <p className="cuenta-ayuda">Todavía no ha terminado ninguna consulta en este grupo.</p>
+      ) : (
+        <>
+          <div className="docente-stats">
+            <Dato valor={r.consultas} etiqueta="consultas" />
+            <Dato valor={r.promedio} etiqueta="promedio" />
+            <Dato valor={r.mejor} etiqueta="mejor puntaje" />
+            <Dato valor={r.diagnosticos_acertados === null ? SIN_DATO : `${r.diagnosticos_acertados} %`} etiqueta="diagnósticos acertados" />
+            <Dato valor={r.pistas} etiqueta="pistas usadas" />
+          </div>
+          <Tendencia puntajes={r.tendencia} />
+          {r.por_nivel.length > 0 && (
+            <p className="cuenta-ayuda">{r.por_nivel.map((n) => `Nivel ${n.nivel}: ${n.promedio} de promedio en ${n.consultas}`).join(' · ')}</p>
+          )}
+          {r.olvidos_frecuentes.length > 0 && (
+            <div>
+              <h4>Lo que más omite al preguntar</h4>
+              <ul className="docente-barras">
+                {r.olvidos_frecuentes.map((i) => <Barra key={i.texto} texto={i.texto} porcentaje={i.porcentaje} detalle={`${i.veces} de ${r.consultas}`} />)}
+              </ul>
+            </div>
+          )}
+          {r.banderas_frecuentes.length > 0 && (
+            <div>
+              <h4>Señales de alarma que pasa por alto</h4>
+              <ul className="docente-barras">
+                {r.banderas_frecuentes.map((i) => <Barra key={i.texto} texto={i.texto} porcentaje={i.porcentaje} detalle={`${i.veces} de ${r.consultas}`} />)}
+              </ul>
+            </div>
+          )}
+          <div className="tabla-envoltura">
+            <table className="tabla">
+              <thead><tr><th>Fecha</th><th>Estudiante</th><th>Caso</th><th>Modo</th><th>Puntaje</th><th>Dx</th><th>Pistas</th><th><span className="solo-lectores">Detalle</span></th></tr></thead>
+              <tbody>
+                {resultados.map((x) => (
+                  <FilaResultado key={x.id} r={x} abierto={expandido === x.id} onAlternar={() => setExpandido(expandido === x.id ? null : x.id)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 

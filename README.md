@@ -201,6 +201,8 @@ COOKIE_SECURE=true                 # solo si sirves la app por HTTPS
 3. Los estudiantes crean su cuenta con el código del grupo y practican como siempre. Tú ves el resumen (qué preguntas omiten más, promedio por caso), sus resultados y puedes exportarlos a CSV.
 
 - **Privacidad:** el docente ve resultados (puntaje, preguntas omitidas, el diagnóstico que escribieron), no las conversaciones. El estudiante puede borrar su cuenta y todos sus resultados.
+- **Mi progreso con cuenta:** el historial y los niveles desbloqueados se guardan en tu cuenta y te siguen entre equipos. Al entrar por primera vez verás un aviso para subir lo que ya tenías en el navegador (el docente no ve esas consultas anteriores). Mientras tengas cuenta no se puede reiniciar el progreso: se borra con la cuenta.
+- **Evolución por estudiante:** en el panel docente, el nombre del estudiante abre su tendencia de puntajes, qué preguntas y señales de alarma omite más y todos sus resultados.
 - Los datos van a SQLite (`.datos/app.db`, o `DB_PATH`); haz copia de ese archivo si lo usas en serio. Las contraseñas se guardan con scrypt.
 - Aún no incluye: inicio de sesión institucional (SSO/LTI) ni recuperación de contraseña.
 
