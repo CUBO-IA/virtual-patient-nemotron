@@ -131,10 +131,19 @@ export default function App() {
     return obtenerHealth()
       .then((data) => {
         setHealthInfo(data)
+        const porApi = data.proveedor === 'openai'
         if (!data.ollama) {
-          setHealthWarning('Ollama no está disponible (puerto 11434).')
+          setHealthWarning(
+            porApi
+              ? `La API del modelo no está disponible. ${data.error || ''}`.trim()
+              : 'Ollama no está disponible (puerto 11434).',
+          )
         } else if (!data.modelo_disponible) {
-          setHealthWarning(`El modelo «${data.modelo}» no está descargado en Ollama (ollama pull ${data.modelo}).`)
+          setHealthWarning(
+            porApi
+              ? `El modelo «${data.modelo}» no aparece en la API (revisa LLM_MODEL en el .env del servidor).`
+              : `El modelo «${data.modelo}» no está descargado en Ollama (ollama pull ${data.modelo}).`,
+          )
         } else if (!data.datos) {
           setHealthWarning('Faltan archivos de datos de pacientes o casos en el servidor.')
         } else if (!data.niveles) {
@@ -474,7 +483,7 @@ export default function App() {
                 vistaPrevia
                   ? 'Modo vista previa: el paciente no responde'
                   : healthInfo.ok
-                    ? `Ollama conectado (${healthInfo.modelo})`
+                    ? `${healthInfo.proveedor === 'openai' ? 'API conectada' : 'Ollama conectado'} (${healthInfo.modelo})`
                     : healthWarning || 'Problema de conexión con Ollama'
               }
             >

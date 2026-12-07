@@ -33,7 +33,7 @@ React (Vite) :5173 ──/api (proxy)──► FastAPI :8000 ──► Ollama (H
 ```
 
 - **El diagnóstico nunca sale al cliente hasta `/finish`.** Casos y sesiones viven en el backend (memoria).
-- **Solo el backend habla con Ollama.** Vite hace proxy de `/api` a `:8000`, no hay CORS que configurar en desarrollo.
+- **Solo el backend habla con el modelo** (Ollama o una API, ver §21). Vite hace proxy de `/api` a `:8000`, no hay CORS que configurar en desarrollo.
 - **Ollama corre en el host**, no en Docker (usa la GPU). Un contenedor lo alcanza en `http://host.docker.internal:11434`; si no conecta, arrancar Ollama con `OLLAMA_HOST=0.0.0.0`.
 - **RAG nunca alimenta al paciente** (filtraría el diagnóstico). Solo se usa en la evaluación/feedback.
 - **La app debe funcionar sin Docker ni RAG.** Si Chroma cae, se degrada sin citas.
@@ -261,3 +261,13 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - **Qué sale y cuándo.** `POST /api/sessions` (consulta y urgencias) devuelve `paciente.antropometria` `{peso_kg, peso_lb, estatura_cm, estatura_m, imc}` y `signos_vitales: bool` (si se ofrece el botón), **nunca los valores**. `POST /api/sessions/{id}/signos` devuelve `{temperatura_c, pa_sistolica, pa_diastolica, pa, fc_lpm, fr_rpm, spo2_pct}` (404 si el caso no los ofrece, 409 con la consulta terminada) y marca `signos_tomados` en la sesión (se guarda en disco). `/finish` añade `examen_fisico: {signos_vitales_tomados}` o `null`: es informativo y **no puntúa** (los pesos de los niveles siguen sumando 100).
 - **El modelo no dice signos vitales.** Peso y estatura entran al prompt solo si la pregunta los menciona (`prompts._instruccion_cuerpo`, en libras y metros, <260 caracteres, junto a la última pregunta como el perfil social); los signos vitales no entran nunca (hay prueba). Si cambias esa instrucción, mide el peor caso de `MAX_CHARS_PROMPT`.
 - Interfaz: `SignosVitales.jsx` (botón «Tomar signos vitales» en `PatientCard`; los valores aparecen al pulsarlo) y peso, estatura e IMC en «Ver datos personales». `validate_casos.py` y `validate_urgencias.py` revisan los rangos (`signos.errores_rangos`: plausibles, mínimo ≤ máximo, presión de pulso). Pruebas en `backend/tests/test_signos.py`.
+
+## 21. Proveedor del modelo (Ollama o API)
+
+- `backend/app/llm.py` tiene dos proveedores, elegidos con `LLM_PROVIDER`: `ollama` (por defecto, local) y `openai` (cualquier API con el formato de OpenAI: `/chat/completions` con SSE y `/models`; probado con un servidor simulado y con el `/v1` de Ollama, **no con Gemini real: no hay clave en el repo**). El resto de la app solo usa `stream_chat`, `chat_once`, `health`, `calentar` y `LLMError`; no importes `httpx` para hablar con el modelo en otro lado.
+- Variables (solo `openai`): `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_EXTRA_BODY` (JSON; p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5, cuyos modelos «piensan» y pueden gastar `max_tokens` sin devolver texto), `LLM_MAX_TOKENS_PARAM`, `LLM_TIMEOUT`, `LLM_REINTENTOS` (429 y 5xx, con espera y `Retry-After`). `LLM_MODEL` es el nombre en esa API.
+- **La clave solo vive en el `.env` del servidor** (quien instala pone la suya): nunca en el código, ni en `/api/health`, ni en mensajes de error o logs, ni en el navegador. Hay pruebas que lo verifican; si añades mensajes de error, no incluyas cabeceras ni el cuerpo de la petición.
+- Los mensajes se normalizan para las APIs (`_normalizar_mensajes`): un solo `system` al inicio, la instrucción del turno (perfil social, peso y estatura) pasa a encabezar el mensaje del usuario y se descartan assistant sueltos al principio. Ollama recibe los mensajes tal cual.
+- `/api/health` añade `proveedor` y `llm` (`ollama` queda como alias, que la interfaz lee). Con una API consulta `/models` y lo recuerda 60 s; un 404/lista vacía se trata como «no comprobable» y se asume que el modelo existe. `calentar()` no llama a una API (cada petición cuesta). `iniciar.bat` omite Ollama con `LLM_PROVIDER=openai`.
+- **El RAG no cambia**: sus embeddings siguen siendo `bge-m3` en Ollama (CPU). Cambiar el modelo de embeddings obliga a reindexar las guías. Sin Ollama, `RAG_ENABLED=false`.
+- Los prompts están afinados con `qwen2.5:7b`. Antes de recomendar otro modelo, corre `scripts/auditar_habla.py` y revisa fugas del diagnóstico, largo de respuesta e idioma. Pruebas en `backend/tests/test_llm_proveedores.py`.

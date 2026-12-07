@@ -58,7 +58,13 @@ if not exist "frontend\node_modules" (
     cd ..
 )
 
-REM 6. Verificar Ollama
+REM 6. Verificar Ollama (se omite si el modelo es una API: LLM_PROVIDER=openai en .env)
+set "LLM_PROVIDER=ollama"
+for /f "tokens=1,* delims==" %%a in ('findstr /b /i "LLM_PROVIDER=" .env') do set "LLM_PROVIDER=%%b"
+if /i "%LLM_PROVIDER%"=="openai" (
+    echo [INFO] Modelo por API compatible con OpenAI: no se usa Ollama. Revisa LLM_BASE_URL, LLM_API_KEY y LLM_MODEL en .env.
+    goto :despues_de_ollama
+)
 echo [INFO] Verificando Ollama...
 curl -s --connect-timeout 2 http://localhost:11434/api/tags >nul 2>&1
 if errorlevel 1 (
@@ -77,6 +83,7 @@ if errorlevel 1 (
     echo         Para activarlo: instala Ollama y ejecuta  ollama pull %LLM_MODEL%
 )
 
+:despues_de_ollama
 REM 6c. RAG opcional: si RAG_ENABLED=true en .env, levanta Chroma con Docker
 findstr /b /i "RAG_ENABLED=true" .env >nul 2>&1
 if not errorlevel 1 (
