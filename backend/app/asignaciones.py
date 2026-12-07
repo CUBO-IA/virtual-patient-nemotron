@@ -25,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from . import assign, auth, casos_docente, cuentas, db, niveles
+from . import assign, auth, casos_docente, cuentas, db, niveles, urgencias
 from .docente import _celda, _fecha, _grupo_o_404
 from .plazos import resultado_oculto as _resultado_oculto
 from .plazos import ventana
@@ -76,6 +76,11 @@ def reglas_examen(cfg_nivel: dict) -> dict:
     return cfg
 
 
+def es_de_urgencias(caso_id: str | None) -> bool:
+    """¿La tarea es de un caso del modo urgencias? (Sus ids empiezan por `u_`.)"""
+    return bool(caso_id) and caso_id.startswith("u_")
+
+
 def _validar(datos: dict, modo: str, nivel: int, caso_id: str | None, ahora: float | None = None) -> None:
     abre, cierra = datos.get("abre_en"), datos.get("cierra_en")
     if abre is not None and cierra is not None and cierra <= abre:
@@ -84,6 +89,15 @@ def _validar(datos: dict, modo: str, nivel: int, caso_id: str | None, ahora: flo
         raise HTTPException(422, "La fecha de cierre ya pasó.")
     if datos.get("tiempo_limite_min") and modo != "examen":
         raise HTTPException(422, "El tiempo límite es solo para exámenes.")
+    if es_de_urgencias(caso_id):
+        caso = urgencias.buscar_caso(caso_id)
+        if not caso:
+            raise HTTPException(422, "No existe ese caso de urgencias.")
+        if not urgencias.habilitado(caso):
+            raise HTTPException(422, "Urgencias no está disponible en este servidor: sus casos no tienen revisión clínica.")
+        if datos.get("tiempo_limite_min"):
+            raise HTTPException(422, "En urgencias el reloj lo fija el caso (3 minutos): no pongas tiempo límite.")
+        return
     if caso_id:
         caso = assign.obtener_caso(caso_id)
         if not caso:
@@ -98,7 +112,7 @@ def _publica(a, extra: dict | None = None) -> dict:
         "id": a["id"], "grupo_id": a["grupo_id"], "titulo": a["titulo"], "caso_id": a["caso_id"], "nivel": a["nivel"],
         "modo": a["modo"], "abre_en": a["abre_en"], "cierra_en": a["cierra_en"], "intentos_max": a["intentos_max"],
         "tiempo_limite_min": a["tiempo_limite_min"], "resultado_al_cierre": bool(a["resultado_al_cierre"]),
-        "estado": ventana(a),
+        "estado": ventana(a), "tipo": "urgencias" if es_de_urgencias(a["caso_id"]) else "consulta",
     }
     return {**d, **(extra or {})}
 
@@ -239,6 +253,11 @@ def casos_disponibles(usuario: dict = Depends(auth.requerir_docente)):
     """Casos que se pueden asignar (el docente sí ve el diagnóstico)."""
     _, casos = assign._load()
     base = [{"id": c["id"], "nombre": c["diagnostico"], "dificultad": c.get("dificultad", 1)} for c in casos]
+    if urgencias.disponible():  # solo si el modo está habilitado en este servidor
+        base += [
+            {"id": c["id"], "nombre": c["diagnostico"], "dificultad": None, "tipo": "urgencias"}
+            for c in urgencias.cargar_casos() if urgencias.habilitado(c)
+        ]
     return {"casos": base + casos_docente.listar_asignables(usuario)}
 
 
@@ -269,7 +288,7 @@ def crear_asignacion(grupo_id: str, body: AsignacionIn, usuario: dict = Depends(
         con.execute(
             "INSERT INTO asignaciones (id, grupo_id, titulo, caso_id, nivel, modo, abre_en, cierra_en, intentos_max, "
             "tiempo_limite_min, resultado_al_cierre, creada_por, creada_en) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (aid, grupo_id, " ".join(body.titulo.split()), body.caso_id, body.nivel, body.modo, body.abre_en, body.cierra_en,
+            (aid, grupo_id, " ".join(body.titulo.split()), body.caso_id, 1 if es_de_urgencias(body.caso_id) else body.nivel, body.modo, body.abre_en, body.cierra_en,
              body.intentos_max, body.tiempo_limite_min, int(body.resultado_al_cierre), usuario["id"], db.ahora()),
         )
         a = con.execute("SELECT * FROM asignaciones WHERE id = ?", (aid,)).fetchone()
@@ -327,6 +346,8 @@ def cambiar_asignacion(asignacion_id: str, body: AsignacionCambios, usuario: dic
         a = _asignacion_o_404(con, usuario, asignacion_id)
         final = {**dict(a), **cambios}
         _validar({k: cambios[k] for k in ("abre_en", "cierra_en", "tiempo_limite_min") if k in cambios}, a["modo"], a["nivel"], None)
+        if es_de_urgencias(a["caso_id"]) and cambios.get("tiempo_limite_min"):
+            raise HTTPException(422, "En urgencias el reloj lo fija el caso: no se puede poner tiempo límite.")
         if final["abre_en"] is not None and final["cierra_en"] is not None and final["cierra_en"] <= final["abre_en"]:
             raise HTTPException(422, "La fecha de cierre debe ser posterior a la de apertura.")
         if "titulo" in cambios:

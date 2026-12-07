@@ -765,6 +765,7 @@ export default function App() {
                   vistaPrevia={vistaPrevia}
                   onNueva={() => iniciarConsulta(1, null, 'urgencias')}
                   onSalir={() => setFase('inicio')}
+                  onEntregado={(r) => { setEntrega(r); setFase('entregado') }}
                 />
               ) : <>
               {sesion?.origen === 'docente' && (

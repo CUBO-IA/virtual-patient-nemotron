@@ -2766,3 +2766,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8
 .caso-form .error ul, .caso-form .info-banner ul { margin: 6px 0 0; padding-left: 20px; }
 .caso-acciones { white-space: nowrap; }
 tr.archivado td { opacity: 0.6; }
+
+/* Tareas de urgencias (AGENTS.md §27) */
+.urgencias-tarea { margin: 0; font-size: 0.9rem; color: var(--text-muted); }

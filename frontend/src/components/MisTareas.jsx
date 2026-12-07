@@ -59,7 +59,7 @@ export default function MisTareas({ onEmpezar }) {
                 {t.entregada && <span className="chip chip-ok">Entregada</span>}
               </div>
               <p className="cuenta-ayuda">
-                {t.grupo} · docente {t.docente} · nivel {NIVELES[t.nivel]}
+                {t.grupo} · docente {t.docente} · {t.tipo === 'urgencias' ? 'urgencias (triaje con reloj)' : `nivel ${NIVELES[t.nivel]}`}
                 {t.tiempo_limite_min ? ` · ${t.tiempo_limite_min} min para entrevistar` : ''}
                 {t.abre_en && t.estado === 'proximamente' ? ` · abre ${formatoFecha(t.abre_en)}` : ''}
                 {t.cierra_en ? ` · ${t.estado === 'cerrada' ? 'cerró' : 'cierra'} ${formatoFecha(t.cierra_en)}` : ''}

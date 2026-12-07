@@ -66,7 +66,7 @@ export default function Tareas({ grupoId }) {
               <h3>{a.titulo}</h3>
               <p>
                 <span className="chip">{a.modo === 'examen' ? 'Examen' : 'Práctica'}</span>{' '}
-                <span className="chip">{ESTADOS[a.estado]}</span> <span className="chip">{NIVELES[a.nivel]}</span>
+                <span className="chip">{ESTADOS[a.estado]}</span> <span className="chip">{a.tipo === 'urgencias' ? 'Urgencias' : NIVELES[a.nivel]}</span>
               </p>
               <p className="cuenta-ayuda">
                 {a.cierra_en ? `${a.estado === 'cerrada' ? 'Cerró' : 'Cierra'} ${formatoFecha(a.cierra_en)}` : 'Sin fecha de cierre'}
@@ -100,7 +100,9 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
   }, [])
 
   const examen = modo === 'examen'
-  const casosDelNivel = casos.filter((c) => c.dificultad <= nivel)
+  const casosDelNivel = casos.filter((c) => c.tipo !== 'urgencias' && c.dificultad <= nivel)
+  const casosUrgencias = casos.filter((c) => c.tipo === 'urgencias')
+  const esUrgencias = casos.find((c) => c.id === casoId)?.tipo === 'urgencias'
 
   function cambiarModo(nuevo) {
     setModo(nuevo)
@@ -122,12 +124,12 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
       await crearAsignacion(grupoId, {
         titulo,
         modo,
-        nivel,
+        nivel: esUrgencias ? 1 : nivel,
         caso_id: casoId || null,
         abre_en: aSegundos(abre),
         cierra_en: aSegundos(cierra),
         intentos_max: Number(intentos),
-        tiempo_limite_min: examen && tiempo ? Number(tiempo) : null,
+        tiempo_limite_min: examen && !esUrgencias && tiempo ? Number(tiempo) : null,
         resultado_al_cierre: alCierre,
       })
       onListo()
@@ -155,7 +157,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
       <div className="tarea-fila">
         <div className="form-group">
           <label htmlFor="t-nivel">Nivel</label>
-          <select id="t-nivel" value={nivel} onChange={(e) => cambiarNivel(Number(e.target.value))}>
+          <select id="t-nivel" value={nivel} disabled={esUrgencias} onChange={(e) => cambiarNivel(Number(e.target.value))}>
             {[1, 2, 3].map((n) => <option key={n} value={n}>{n} · {NIVELES[n]}</option>)}
           </select>
         </div>
@@ -163,7 +165,14 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
           <label htmlFor="t-caso">Caso</label>
           <select id="t-caso" value={casoId} onChange={(e) => setCasoId(e.target.value)}>
             <option value="">Al azar (uno distinto para cada estudiante)</option>
-            {casosDelNivel.map((c) => <option key={c.id} value={c.id}>{c.propio ? `${c.titulo} · mi caso` : c.nombre} (dificultad {c.dificultad})</option>)}
+            <optgroup label="Consulta">
+              {casosDelNivel.map((c) => <option key={c.id} value={c.id}>{c.propio ? `${c.titulo} · mi caso` : c.nombre} (dificultad {c.dificultad})</option>)}
+            </optgroup>
+            {casosUrgencias.length > 0 && (
+              <optgroup label="Urgencias (triaje con reloj)">
+                {casosUrgencias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </optgroup>
+            )}
           </select>
         </div>
       </div>
@@ -185,7 +194,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
           <input id="t-intentos" type="number" min={1} max={10} value={intentos} onChange={(e) => setIntentos(e.target.value)} required />
           <small className="cuenta-ayuda">Cuenta el mejor.</small>
         </div>
-        {examen && (
+        {examen && !esUrgencias && (
           <div className="form-group">
             <label htmlFor="t-tiempo">Minutos para entrevistar (opcional)</label>
             <input id="t-tiempo" type="number" min={5} max={240} value={tiempo} onChange={(e) => setTiempo(e.target.value)} placeholder="Sin límite" />
@@ -193,6 +202,13 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
           </div>
         )}
       </div>
+
+      {esUrgencias && (
+        <p className="cuenta-ayuda">
+          En urgencias el nivel, el reloj (unos minutos desde que el estudiante empieza), el límite de preguntas y la ausencia de pistas
+          los fija el propio caso, y el servidor los aplica. El estudiante decide la prioridad y la acción.
+        </p>
+      )}
 
       <label className="cuenta-check">
         <input type="checkbox" checked={alCierre} onChange={(e) => setAlCierre(e.target.checked)} />
@@ -257,7 +273,7 @@ function DetalleTarea({ id, onVolver }) {
       <h3 style={{ marginTop: 14 }}>{a.titulo}</h3>
       <p>
         <span className="chip">{a.modo === 'examen' ? 'Examen' : 'Práctica'}</span> <span className="chip">{ESTADOS[a.estado]}</span>{' '}
-        <span className="chip">Nivel {NIVELES[a.nivel]}</span> <span className="chip">{datos.caso ? `Caso: ${datos.caso}` : 'Caso al azar'}</span>
+        <span className="chip">{a.tipo === 'urgencias' ? 'Urgencias' : `Nivel ${NIVELES[a.nivel]}`}</span> <span className="chip">{datos.caso ? `Caso: ${datos.caso}` : 'Caso al azar'}</span>
       </p>
       <p className="cuenta-ayuda">
         {a.abre_en ? `Abre ${formatoFecha(a.abre_en)} · ` : ''}{a.cierra_en ? `Cierra ${formatoFecha(a.cierra_en)}` : 'Sin fecha de cierre'} ·{' '}
