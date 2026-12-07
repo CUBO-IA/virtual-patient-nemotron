@@ -163,7 +163,7 @@ function FormularioTarea({ grupoId, onListo, onCancelar }) {
           <label htmlFor="t-caso">Caso</label>
           <select id="t-caso" value={casoId} onChange={(e) => setCasoId(e.target.value)}>
             <option value="">Al azar (uno distinto para cada estudiante)</option>
-            {casosDelNivel.map((c) => <option key={c.id} value={c.id}>{c.nombre} (dificultad {c.dificultad})</option>)}
+            {casosDelNivel.map((c) => <option key={c.id} value={c.id}>{c.propio ? `${c.titulo} · mi caso` : c.nombre} (dificultad {c.dificultad})</option>)}
           </select>
         </div>
       </div>

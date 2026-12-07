@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 
-from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, niveles, progreso, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
+from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, casos_docente, niveles, progreso, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
 from .models import ChatIn, ExplicarIn, FinishIn, PruebasRequestIn, SessionCreateIn, TriajeIn
 
 app = FastAPI(title="Paciente Virtual")
@@ -35,6 +35,7 @@ app.include_router(cuentas.router)
 app.include_router(docente.router)
 app.include_router(asignaciones.router)
 app.include_router(progreso.router)
+app.include_router(casos_docente.router)
 
 
 def _sse(data: dict, event: str | None = None) -> str:
@@ -137,6 +138,7 @@ def _payload_consulta(s: sessions.Session, reanudada: bool = False) -> dict:
             "seguimiento": bool(s.modulos_activos.get("seguimiento")),
         },
         "revision_clinica": seguimiento.resumen_revision(s.caso),
+        "origen": s.caso.get("origen", "plataforma"),  # «docente»: caso escrito por un docente, sin revisión clínica de la plataforma
     }
     if s.asignacion_id:
         datos["asignacion"] = asignaciones.descripcion_de_sesion(s)
@@ -230,6 +232,10 @@ async def crear_sesion(request: Request, body: SessionCreateIn | None = None):
     except Exception as e:
         raise HTTPException(503, f"Error cargando niveles: {e}")
 
+    if caso_id and caso_id.startswith(casos_docente.PREFIJO):
+        # Un caso de docente solo lo juega su autor (para probarlo); los estudiantes lo reciben desde una tarea.
+        if not await run_in_threadpool(casos_docente.es_visible_para, usuario, caso_id):
+            raise HTTPException(404, "No encontré ese caso.")
     try:
         recientes = sessions.casos_recientes_por_nivel(cfg_nivel["id"]) if caso_id is None else []
         caso, persona = assign.sortear(caso_id=caso_id, nivel=cfg_nivel, casos_recientes=recientes)

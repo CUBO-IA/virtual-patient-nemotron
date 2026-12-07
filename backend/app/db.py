@@ -11,7 +11,7 @@ import uuid
 
 from . import config
 
-VERSION_ESQUEMA = 3
+VERSION_ESQUEMA = 4
 
 _ESQUEMA_V1 = """
 CREATE TABLE usuarios (
@@ -106,8 +106,21 @@ _ESQUEMA_V3 = """
 ALTER TABLE consultas ADD COLUMN origen TEXT NOT NULL DEFAULT 'servidor';
 """
 
+# v4: casos clínicos escritos por docentes (AGENTS.md §26). `datos` es el formulario ya limpio, en JSON.
+_ESQUEMA_V4 = """
+CREATE TABLE casos_docente (
+    id TEXT PRIMARY KEY,
+    docente_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    datos TEXT NOT NULL,
+    archivado INTEGER NOT NULL DEFAULT 0,
+    creado_en REAL NOT NULL,
+    actualizado_en REAL NOT NULL
+);
+CREATE INDEX idx_casos_docente ON casos_docente(docente_id, actualizado_en);
+"""
+
 # Pasos de migración en orden: el paso N lleva el esquema de la versión N-1 a la N.
-_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3]
+_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3, _ESQUEMA_V4]
 
 
 def ahora() -> float:
