@@ -90,3 +90,13 @@ DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / ".datos" / "app.db")))  # SQLite;
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()  # quién queda como administrador al registrarse
 SESION_AUTH_DIAS = int(os.getenv("SESION_AUTH_DIAS", "7"))
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() in ("true", "1", "yes")  # true detrás de HTTPS
+
+# Correo para recuperar la contraseña (AGENTS.md §29). Sin SMTP_HOST la recuperación queda apagada y no se ofrece en la interfaz.
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")  # solo vive en el .env del servidor
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip()  # p. ej. Paciente Virtual <no-responder@universidad.edu>
+SMTP_SEGURIDAD = os.getenv("SMTP_SEGURIDAD", "starttls").strip().lower()  # starttls | ssl | ninguna
+APP_URL = os.getenv("APP_URL", "").strip().rstrip("/")  # dirección pública de la app; los enlaces del correo salen de aquí, no de la petición
+RESTABLECER_MINUTOS = int(os.getenv("RESTABLECER_MINUTOS", "60"))

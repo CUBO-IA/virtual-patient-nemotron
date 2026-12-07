@@ -11,7 +11,7 @@ import uuid
 
 from . import config
 
-VERSION_ESQUEMA = 5
+VERSION_ESQUEMA = 6
 
 _ESQUEMA_V1 = """
 CREATE TABLE usuarios (
@@ -124,8 +124,20 @@ _ESQUEMA_V5 = """
 ALTER TABLE asignaciones ADD COLUMN peso INTEGER NOT NULL DEFAULT 1;
 """
 
+# v6: enlaces para restablecer la contraseña (AGENTS.md §29). Solo se guarda el SHA-256 del token.
+_ESQUEMA_V6 = """
+CREATE TABLE restablecimientos (
+    token_hash TEXT PRIMARY KEY,
+    usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    creado_en REAL NOT NULL,
+    expira_en REAL NOT NULL,
+    usado_en REAL
+);
+CREATE INDEX idx_restablecimientos_usuario ON restablecimientos(usuario_id);
+"""
+
 # Pasos de migración en orden: el paso N lleva el esquema de la versión N-1 a la N.
-_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3, _ESQUEMA_V4, _ESQUEMA_V5]
+_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3, _ESQUEMA_V4, _ESQUEMA_V5, _ESQUEMA_V6]
 
 
 def ahora() -> float:

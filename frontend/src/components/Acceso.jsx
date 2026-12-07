@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { iniciarSesionCuenta, registrarCuenta } from '../api.js'
+import { iniciarSesionCuenta, pedirRecuperacion, registrarCuenta } from '../api.js'
 
 /** Entrar o crear una cuenta. Con cuentas «opcionales» también se puede seguir como invitado. */
-export default function Acceso({ modo, onEntrar, onInvitado }) {
-  const [pestana, setPestana] = useState('entrar') // entrar | crear
+export default function Acceso({ modo, onEntrar, onInvitado, recuperacion = false }) {
+  const [pestana, setPestana] = useState('entrar') // entrar | crear | recuperar
+  const [enviado, setEnviado] = useState('')
   const [email, setEmail] = useState('')
   const [nombre, setNombre] = useState('')
   const [clave, setClave] = useState('')
@@ -14,12 +15,18 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
   const [enviando, setEnviando] = useState(false)
 
   const crear = pestana === 'crear'
+  const recuperar = pestana === 'recuperar'
 
   async function enviar(e) {
     e.preventDefault()
     setError('')
     setEnviando(true)
     try {
+      if (recuperar) {
+        const r = await pedirRecuperacion(email)
+        setEnviado(r.mensaje)
+        return
+      }
       const res = crear
         ? await registrarCuenta({
             email,
@@ -40,18 +47,18 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
 
   return (
     <section className="cuenta-tarjeta" aria-labelledby="acceso-titulo">
-      <h2 id="acceso-titulo">{crear ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2>
+      <h2 id="acceso-titulo">{crear ? 'Crea tu cuenta' : recuperar ? 'Recupera tu contraseña' : 'Entra a tu cuenta'}</h2>
       <p className="cuenta-sub">
-        {modo === 'obligatoria'
+        {recuperar ? 'Escribe el correo de tu cuenta y te enviamos un enlace para elegir una contraseña nueva.' : modo === 'obligatoria'
           ? 'Para practicar necesitas una cuenta. Tu docente verá tus resultados, no tus conversaciones.'
           : 'Con una cuenta tu docente puede ver tus resultados. Sin cuenta puedes practicar como invitado.'}
       </p>
 
       <div className="tabs-consulta" role="tablist" aria-label="Acceso">
-        <button type="button" role="tab" aria-selected={!crear} className={`tab ${!crear ? 'activa' : ''}`} onClick={() => setPestana('entrar')}>
+        <button type="button" role="tab" aria-selected={!crear} className={`tab ${!crear ? 'activa' : ''}`} onClick={() => { setPestana('entrar'); setEnviado(''); setError('') }}>
           Entrar
         </button>
-        <button type="button" role="tab" aria-selected={crear} className={`tab ${crear ? 'activa' : ''}`} onClick={() => setPestana('crear')}>
+        <button type="button" role="tab" aria-selected={crear} className={`tab ${crear ? 'activa' : ''}`} onClick={() => { setPestana('crear'); setEnviado(''); setError('') }}>
           Crear cuenta
         </button>
       </div>
@@ -67,7 +74,7 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
           <label htmlFor="acc-email">Correo</label>
           <input id="acc-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} required />
         </div>
-        <div className="form-group">
+        {!recuperar && <div className="form-group">
           <label htmlFor="acc-clave">Contraseña</label>
           <input
             id="acc-clave"
@@ -80,7 +87,10 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
             required
           />
           {crear && <small className="cuenta-ayuda">Mínimo 8 caracteres.</small>}
-        </div>
+          {!crear && recuperacion && (
+            <button type="button" className="btn-enlace" onClick={() => { setPestana('recuperar'); setError('') }}>¿Olvidaste tu contraseña?</button>
+          )}
+        </div>}
         {crear && (
           <>
             <div className="form-group">
@@ -114,6 +124,7 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
             {error}
           </div>
         )}
+        {recuperar && enviado && <div className="info-banner" role="status">{enviado}</div>}
 
         <div className="actions">
           {modo === 'opcional' && (
@@ -121,8 +132,13 @@ export default function Acceso({ modo, onEntrar, onInvitado }) {
               Continuar como invitado
             </button>
           )}
+          {recuperar && (
+            <button type="button" className="btn" onClick={() => { setPestana('entrar'); setEnviado('') }} disabled={enviando}>
+              Volver
+            </button>
+          )}
           <button className="btn primary" disabled={enviando}>
-            {enviando ? 'Un momento…' : crear ? 'Crear cuenta' : 'Entrar'}
+            {enviando ? 'Un momento…' : crear ? 'Crear cuenta' : recuperar ? 'Enviarme el enlace' : 'Entrar'}
           </button>
         </div>
       </form>

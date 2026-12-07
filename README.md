@@ -203,8 +203,9 @@ COOKIE_SECURE=true                 # solo si sirves la app por HTTPS
 - **Privacidad:** el docente ve resultados (puntaje, preguntas omitidas, el diagnóstico que escribieron), no las conversaciones. El estudiante puede borrar su cuenta y todos sus resultados.
 - **Mi progreso con cuenta:** el historial y los niveles desbloqueados se guardan en tu cuenta y te siguen entre equipos. Al entrar por primera vez verás un aviso para subir lo que ya tenías en el navegador (el docente no ve esas consultas anteriores). Mientras tengas cuenta no se puede reiniciar el progreso: se borra con la cuenta.
 - **Evolución por estudiante:** en el panel docente, el nombre del estudiante abre su tendencia de puntajes, qué preguntas y señales de alarma omite más y todos sus resultados.
+- **Recuperar la contraseña:** configura un correo saliente en el `.env` (`SMTP_HOST`, `SMTP_FROM`, `APP_URL` y, si hace falta, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_PORT`, `SMTP_SEGURIDAD`; ver `.env.example`) y aparece «¿Olvidaste tu contraseña?». El enlace del correo vale una hora y se usa una vez. Sin esa configuración la opción no se ofrece. Cualquiera puede cambiar su contraseña desde **Mi cuenta**.
 - Los datos van a SQLite (`.datos/app.db`, o `DB_PATH`); haz copia de ese archivo si lo usas en serio. Las contraseñas se guardan con scrypt.
-- Aún no incluye: inicio de sesión institucional (SSO/LTI) ni recuperación de contraseña.
+- Aún no incluye: inicio de sesión institucional (SSO/LTI).
 
 ### Tareas y exámenes
 

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from . import assign, auth, config, db, urgencias
+from . import assign, auth, config, correo, db, urgencias
 from .plazos import resultado_oculto
 
 router = APIRouter(prefix="/api")
@@ -46,7 +46,10 @@ def nombre_de_caso(caso_id: str) -> str:
 @router.get("/auth/yo")
 def quien_soy(request: Request):
     """Modo de cuentas y usuario actual. Responde también con las cuentas apagadas (la interfaz lo usa para decidir)."""
-    return {"modo": config.AUTH_MODE if auth.cuentas_activas() else "off", "usuario": auth.usuario_actual(request)}
+    return {
+        "modo": config.AUTH_MODE if auth.cuentas_activas() else "off", "usuario": auth.usuario_actual(request),
+        "recuperacion": auth.cuentas_activas() and correo.activo(),  # si la interfaz puede ofrecer «¿Olvidaste tu contraseña?»
+    }
 
 
 @router.post("/auth/registro")

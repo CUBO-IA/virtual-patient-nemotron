@@ -288,7 +288,7 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - **Dónde se guarda.** `consultas.registrar(s, resultado)` se llama al final de `/finish` y de `/triaje` (de mejor esfuerzo, como `sessions.guardar`: un fallo de la base no rompe la evaluación). La sesión recuerda su `usuario_id` (también tras un reinicio). «Mi progreso» con cuenta sale de la base (§25).
 - **API.** `GET /api/auth/yo`, `POST /api/auth/{registro,login,logout}`, `DELETE /api/auth/cuenta`, `POST /api/grupos/unirse`, `GET /api/{mis-grupos,mis-consultas}`, y del docente `GET|POST /api/docente/grupos`, `GET /api/docente/grupos/{id}[/estadisticas|/resultados|/resultados.csv]`, `POST …/archivar`, `DELETE …/estudiantes/{id}`, `POST /api/admin/invitaciones`. El CSV neutraliza fórmulas (`=`, `+`, `-`, `@` al inicio de una celda) y lleva BOM para Excel. `/api/health` añade `cuentas`.
 - **Interfaz.** `Acceso.jsx` (entrar/crear cuenta), `MiCuenta.jsx` (grupos, historial, borrar cuenta), `PanelDocente.jsx` (grupos, resumen, estudiantes, resultados, CSV). Con `AUTH_MODE=off` no aparece nada de esto. Pruebas en `backend/tests/test_cuentas.py` (autorización entre docentes, límites, inyección, CSV, privacidad).
-- **Pendiente (no hecho):** inicio de sesión institucional (SSO/LTI), recuperar contraseña por correo, 2FA.
+- **Pendiente (no hecho):** inicio de sesión institucional (SSO/LTI), 2FA. La recuperación de contraseña está en §29.
 
 
 ## 24. Asignaciones y examen
@@ -301,7 +301,7 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - Con varios intentos, la nota de la tarea es el **mejor** intento. Un estudiante en varios grupos aparece en todos; las consultas solo se atribuyen por `asignacion_id`.
 - Rutas: `GET /api/mis-tareas`, `GET /api/docente/casos`, `GET|POST /api/docente/grupos/{gid}/asignaciones`, `GET|PATCH|DELETE /api/docente/asignaciones/{aid}`, `POST …/cerrar`, `GET …/resultados.csv` (columnas «Tarea» y «Fuera de tiempo»). Solo el docente del grupo (o el admin) las usa; las ajenas dan 404.
 - Interfaz: `Tareas.jsx` (pestaña del panel docente), `MisTareas.jsx`, `BannerTarea.jsx` (tarea y cronómetro durante la consulta) y `Entrega.jsx` (pantalla «Entregado»).
-- **Pendiente:** inicio de sesión institucional (SSO/LTI), recuperar contraseña. Las tareas de urgencias están en §27 y las notas en §28.
+- **Pendiente:** inicio de sesión institucional (SSO/LTI). Las tareas de urgencias están en §27, las notas en §28 y la contraseña en §29.
 
 
 ## 25. Progreso del estudiante en la cuenta
@@ -349,3 +349,14 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - Interfaz: pestaña «Notas» del grupo (`Notas.jsx`: escala, CSV y «Imprimir o guardar como PDF» con `window.print()` y reglas `@media print` que dejan solo el libro; sin librerías de PDF) y el peso en el formulario y el detalle de la tarea (`Tareas.jsx`).
 - Pruebas en `backend/tests/test_notas.py`.
 - **Pendiente:** boletín del estudiante (hoy ve sus notas en «Mis tareas» pero no la final ponderada), notas por unidades o categorías, exportar al formato de un LMS (LTI/SSO).
+
+
+## 29. Recuperar y cambiar la contraseña
+
+- **Requiere cuentas y correo.** Esquema v6: tabla `restablecimientos` (`token_hash`, `usuario_id`, `expira_en`, `usado_en`). Lógica en `backend/app/recuperacion.py` (rutas) y `backend/app/correo.py` (SMTP con `smtplib`, sin dependencias nuevas). Variables: `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SEGURIDAD` (`starttls` | `ssl` | `ninguna`), `APP_URL` (dirección pública, sin barra final) y `RESTABLECER_MINUTOS` (60). **Sin `SMTP_HOST`, `SMTP_FROM` o `APP_URL` la recuperación queda apagada** (`correo.activo()`): `GET /api/auth/yo` devuelve `recuperacion: false`, la interfaz no ofrece «¿Olvidaste tu contraseña?» y `POST /api/auth/recuperar` responde 503. La contraseña SMTP solo vive en el `.env` del servidor: nunca en mensajes de error (`CorreoError` lleva solo el tipo de excepción), registros ni respuestas.
+- **Pedir el enlace** (`POST /api/auth/recuperar`): responde **siempre lo mismo** exista o no el correo, y el envío va en segundo plano (`BackgroundTasks`) para que el tiempo tampoco delate si existe. Límite en memoria de 3 pedidos por correo+dirección y 10 por dirección cada hora (429; cuenta aunque el correo no exista). Un enlace nuevo anula el anterior. Una cuenta desactivada no recibe enlace. **El enlace sale de `APP_URL`, nunca de la cabecera Host** de la petición. Un fallo del correo se registra sin el token y no cambia la respuesta.
+- **El token** es aleatorio (32 bytes), de un solo uso y vale `RESTABLECER_MINUTOS`; en la base solo se guarda su SHA-256. Llega como `/?restablecer=<token>`: `App.jsx` lo lee una vez, lo quita de la barra de direcciones, omite la introducción y muestra `Restablecer.jsx`.
+- **Restablecer** (`POST /api/auth/restablecer`): valida la contraseña (8-128) **antes** de gastar el token; un enlace vencido, usado o inventado da el mismo 400. Cambia la contraseña, borra los enlaces de la cuenta, **cierra todos sus accesos** y levanta el bloqueo por intentos fallidos. No inicia sesión sola.
+- **Cambiar la contraseña con la sesión abierta** (`POST /api/auth/cambiar-clave`, desde «Mi cuenta»): exige la actual y comparte el contador de intentos fallidos del acceso (429), cierra los demás equipos y deja abierto el actual.
+- Pruebas en `backend/tests/test_recuperacion.py` (sin enviar correos reales; el envío SMTP se prueba con un servidor simulado). En un servidor real, prueba una vez con un correo tuyo: depende de tu SMTP.
+- **Pendiente:** 2FA, notificar por correo cuando cambia la contraseña, recuperación asistida por un administrador cuando no hay SMTP.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { borrarMiCuenta, misConsultas, misGrupos, unirseAGrupo } from '../api.js'
+import { borrarMiCuenta, cambiarClave, misConsultas, misGrupos, unirseAGrupo } from '../api.js'
 import MisTareas from './MisTareas.jsx'
 
 const ROLES = { estudiante: 'Estudiante', docente: 'Docente', admin: 'Administrador' }
@@ -17,6 +17,10 @@ export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente, onE
   const [error, setError] = useState('')
   const [borrando, setBorrando] = useState(false)
   const [clave, setClave] = useState('')
+  const [cambiandoClave, setCambiandoClave] = useState(false)
+  const [claveActual, setClaveActual] = useState('')
+  const [claveNueva, setClaveNueva] = useState('')
+  const [claveRepetida, setClaveRepetida] = useState('')
 
   async function cargar() {
     try {
@@ -41,6 +45,26 @@ export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente, onE
       setAviso(`Te uniste a «${grupo.nombre}» (docente: ${grupo.docente}).`)
       setCodigo('')
       cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function cambiar(e) {
+    e.preventDefault()
+    setError('')
+    setAviso('')
+    if (claveNueva !== claveRepetida) {
+      setError('Las dos contraseñas nuevas no coinciden.')
+      return
+    }
+    try {
+      await cambiarClave(claveActual, claveNueva)
+      setAviso('Contraseña cambiada. Se cerró tu sesión en los demás equipos.')
+      setCambiandoClave(false)
+      setClaveActual('')
+      setClaveNueva('')
+      setClaveRepetida('')
     } catch (err) {
       setError(err.message)
     }
@@ -77,6 +101,30 @@ export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente, onE
           Cerrar sesión
         </button>
       </div>
+
+      {!cambiandoClave ? (
+        <button type="button" className="btn btn-mini" onClick={() => { setCambiandoClave(true); setError(''); setAviso('') }}>Cambiar mi contraseña</button>
+      ) : (
+        <form onSubmit={cambiar} className="cuenta-form" aria-label="Cambiar contraseña">
+          <div className="form-group">
+            <label htmlFor="cc-actual">Contraseña actual</label>
+            <input id="cc-actual" type="password" autoComplete="current-password" value={claveActual} onChange={(e) => setClaveActual(e.target.value)} maxLength={128} required />
+          </div>
+          <div className="form-group">
+            <label htmlFor="cc-nueva">Contraseña nueva</label>
+            <input id="cc-nueva" type="password" autoComplete="new-password" value={claveNueva} onChange={(e) => setClaveNueva(e.target.value)} minLength={8} maxLength={128} required />
+            <small className="cuenta-ayuda">Mínimo 8 caracteres.</small>
+          </div>
+          <div className="form-group">
+            <label htmlFor="cc-repetida">Repite la contraseña nueva</label>
+            <input id="cc-repetida" type="password" autoComplete="new-password" value={claveRepetida} onChange={(e) => setClaveRepetida(e.target.value)} maxLength={128} required />
+          </div>
+          <div className="actions" style={{ justifyContent: 'flex-start' }}>
+            <button className="btn primary">Guardar</button>
+            <button type="button" className="btn" onClick={() => { setCambiandoClave(false); setClaveActual(''); setClaveNueva(''); setClaveRepetida('') }}>Cancelar</button>
+          </div>
+        </form>
+      )}
 
       {esEstudiante && (
         <>

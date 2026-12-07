@@ -227,3 +227,8 @@ export const bibliotecaCasos = () => json('/api/docente/biblioteca')
 // ---------------------------------------------------------------- libro de notas
 export const notasGrupo = (grupoId, escala = 100) => json(`/api/docente/grupos/${grupoId}/notas?escala=${escala}`)
 export const urlCsvNotas = (grupoId, escala = 100) => `/api/docente/grupos/${grupoId}/notas.csv?escala=${escala}`
+
+// ---------------------------------------------------------------- recuperar y cambiar la contraseña
+export const pedirRecuperacion = (email) => json('/api/auth/recuperar', 'POST', { email })
+export const restablecerClave = (token, clave) => json('/api/auth/restablecer', 'POST', { token, clave })
+export const cambiarClave = (claveActual, claveNueva) => json('/api/auth/cambiar-clave', 'POST', { clave_actual: claveActual, clave_nueva: claveNueva })

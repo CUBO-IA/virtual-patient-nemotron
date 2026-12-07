@@ -71,7 +71,7 @@ def _insertar_consulta(usuario_id, caso_id="c_dengue_01", puntaje=80, aprobado=T
 
 def test_con_cuentas_apagadas_la_app_es_anonima_como_siempre():
     c = _cliente()
-    assert c.get("/api/auth/yo").json() == {"modo": "off", "usuario": None}
+    assert c.get("/api/auth/yo").json() == {"modo": "off", "usuario": None, "recuperacion": False}
     assert _registrar(c, "a@b.co").status_code == 404
     assert c.post("/api/auth/login", json={"email": "a@b.co", "clave": CLAVE}).status_code == 404
     assert c.get("/api/docente/grupos").status_code == 404

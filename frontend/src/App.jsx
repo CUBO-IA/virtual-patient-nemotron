@@ -25,6 +25,7 @@ import LevelSelect from './components/LevelSelect.jsx'
 import Progress from './components/Progress.jsx'
 import UrgenciasPanel from './components/UrgenciasPanel.jsx'
 import Acceso from './components/Acceso.jsx'
+import Restablecer from './components/Restablecer.jsx'
 import MiCuenta from './components/MiCuenta.jsx'
 import PanelDocente from './components/PanelDocente.jsx'
 import BannerTarea from './components/BannerTarea.jsx'
@@ -42,10 +43,26 @@ import {
 
 const CLAVE_INTRO = 'pv_intro_vista'
 // Pantallas que no son una consulta (aunque haya una sesión guardada en memoria)
-const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente', 'entregado']
+const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente', 'entregado', 'restablecer']
+
+/** Token del enlace de «restablecer contraseña» (?restablecer=…). Se lee una vez y se quita de la barra de direcciones. */
+const TOKEN_RESTABLECER = (() => {
+  try {
+    const u = new URL(window.location.href)
+    const t = u.searchParams.get('restablecer')
+    if (t) {
+      u.searchParams.delete('restablecer')
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+    }
+    return t
+  } catch {
+    return null
+  }
+})()
 
 /** La introducción se muestra al abrir la app (una vez por sesión del navegador). ?intro=1 la fuerza y ?intro=0 la omite. */
 function debeMostrarIntro() {
+  if (TOKEN_RESTABLECER) return false // quien viene del correo va directo a elegir su contraseña
   try {
     const p = new URLSearchParams(window.location.search).get('intro')
     if (p === '1') return true
@@ -68,10 +85,11 @@ export default function App() {
   }
   const [sesion, setSesion] = useState(null)
   const [mensajes, setMensajes] = useState([])
-  const [fase, setFase] = useState('inicio') // inicio | chat | diagnostico | resultados | progreso | acceso | cuenta | docente
+  const [fase, setFase] = useState(TOKEN_RESTABLECER ? 'restablecer' : 'inicio') // inicio | chat | diagnostico | resultados | progreso | acceso | cuenta | docente
   // Cuentas (AGENTS.md §23): «off» = anónimo como siempre; «opcional» y «obligatoria» muestran el acceso
   const [cuentas, setCuentas] = useState('off')
   const [usuario, setUsuario] = useState(null)
+  const [recuperacion, setRecuperacion] = useState(false) // ¿el servidor puede enviar correos de recuperación?
   // Sube cada vez que cambia el progreso de la cuenta, para que Mi progreso y los niveles se vuelvan a leer
   const [progresoVersion, setProgresoVersion] = useState(0)
   // Tareas y exámenes del docente (AGENTS.md §24)
@@ -135,10 +153,11 @@ export default function App() {
 
     // Cuentas: modo del servidor y sesión actual (si falla, la app sigue anónima)
     obtenerYo()
-      .then(({ modo, usuario: u }) => {
+      .then(({ modo, usuario: u, recuperacion: r }) => {
         setCuentas(modo)
         setUsuario(u)
-        if (modo === 'obligatoria' && !u) setFase('acceso')
+        setRecuperacion(Boolean(r))
+        if (modo === 'obligatoria' && !u && !TOKEN_RESTABLECER) setFase('acceso')
       })
       .catch(() => {})
 
@@ -719,7 +738,8 @@ export default function App() {
           />
         )}
 
-        {fase === 'acceso' && <Acceso modo={cuentas} onEntrar={alEntrar} onInvitado={() => setFase('inicio')} />}
+        {fase === 'acceso' && <Acceso modo={cuentas} recuperacion={recuperacion} onEntrar={alEntrar} onInvitado={() => setFase('inicio')} />}
+        {fase === 'restablecer' && TOKEN_RESTABLECER && <Restablecer token={TOKEN_RESTABLECER} onListo={() => setFase(cuentas === 'off' ? 'inicio' : 'acceso')} />}
         {fase === 'cuenta' && usuario && (
           <MiCuenta
             usuario={usuario}
