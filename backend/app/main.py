@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 
-from . import assign, avatars, config, evaluate, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, tts_service, urgencias
+from . import assign, avatars, config, evaluate, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
 from .models import ChatIn, ExplicarIn, FinishIn, PruebasRequestIn, SessionCreateIn, TriajeIn
 
 app = FastAPI(title="Paciente Virtual")
@@ -88,6 +88,25 @@ async def obtener_niveles():
         raise HTTPException(503, f"No se pudo cargar la configuración de niveles: {e}")
 
 
+def _paciente_publico(persona: dict, caso: dict) -> dict:
+    """Datos de la persona que ve el cliente desde el inicio. Peso y estatura no revelan el diagnóstico
+    (los signos vitales sí podrían: salen solo por /signos)."""
+    return {
+        "nombre": persona["nombre"],
+        "edad": persona["edad"],
+        "sexo": persona["sexo"],
+        "ocupacion": persona["ocupacion"],
+        "departamento": persona["departamento"],
+        "municipio": persona["municipio"],
+        "estado_civil": persona.get("estado_civil"),
+        "nivel_educativo": persona.get("nivel_educativo"),
+        "hogar": persona.get("hogar"),
+        "avatar_url": avatars.avatar_url(persona),
+        "habla": habla.obtener_habla(persona),
+        "antropometria": signos.antropometria(persona, caso),
+    }
+
+
 @app.post("/api/sessions")
 async def crear_sesion(body: SessionCreateIn | None = None):
     nivel_id = body.nivel if body else None
@@ -109,15 +128,9 @@ async def crear_sesion(body: SessionCreateIn | None = None):
         return {
             "session_id": s.id,
             "modo": "urgencias",
-            "paciente": {
-                "nombre": persona["nombre"], "edad": persona["edad"], "sexo": persona["sexo"],
-                "ocupacion": persona["ocupacion"], "departamento": persona["departamento"],
-                "municipio": persona["municipio"], "estado_civil": persona.get("estado_civil"),
-                "nivel_educativo": persona.get("nivel_educativo"), "hogar": persona.get("hogar"),
-                "avatar_url": avatars.avatar_url(persona),
-                "habla": habla.obtener_habla(persona),
-            },
+            "paciente": _paciente_publico(persona, caso),
             "motivo_consulta": caso["motivo_consulta"],
+            "signos_vitales": signos.activo(caso),
             **urgencias.datos_publicos(caso),
         }
 
@@ -142,20 +155,9 @@ async def crear_sesion(body: SessionCreateIn | None = None):
     guia = niveles.guia_publica() if cfg_nivel.get("guia_anamnesis") else None
     return {
         "session_id": s.id,
-        "paciente": {
-            "nombre": persona["nombre"],
-            "edad": persona["edad"],
-            "sexo": persona["sexo"],
-            "ocupacion": persona["ocupacion"],
-            "departamento": persona["departamento"],
-            "municipio": persona["municipio"],
-            "estado_civil": persona.get("estado_civil"),
-            "nivel_educativo": persona.get("nivel_educativo"),
-            "hogar": persona.get("hogar"),
-            "avatar_url": avatars.avatar_url(persona),
-            "habla": habla.obtener_habla(persona),
-        },
+        "paciente": _paciente_publico(persona, caso),
         "motivo_consulta": caso["motivo_consulta"],
+        "signos_vitales": signos.activo(caso),
         "nivel": {
             "id": cfg_nivel["id"],
             "nombre": cfg_nivel["nombre"],
@@ -172,6 +174,20 @@ async def crear_sesion(body: SessionCreateIn | None = None):
         },
         "revision_clinica": seguimiento.resumen_revision(caso),
     }
+
+
+@app.post("/api/sessions/{session_id}/signos")
+async def tomar_signos(session_id: str):
+    """El estudiante toma los signos vitales. Es la única vía por la que salen: no van en la creación de la sesión
+    ni los dice el paciente. Repetir la toma da los mismos valores."""
+    s = _get_session(session_id)
+    if s.finished:
+        raise HTTPException(409, "La consulta ya terminó. Pulsa «Nuevo paciente».")
+    if not signos.activo(s.caso):
+        raise HTTPException(404, "Este caso no incluye signos vitales.")
+    s.signos_tomados = True
+    sessions.guardar(s)
+    return signos.valores_signos(s.id, s.caso["signos_vitales"])
 
 
 @app.get("/api/sessions/{session_id}/pruebas")

@@ -12,7 +12,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
-from . import config, llm, prompts, rag, seguimiento
+from . import config, llm, prompts, rag, seguimiento, signos
 from .sessions import Session
 from .texto import limpiar_texto_modelo
 
@@ -438,6 +438,8 @@ async def evaluar(
         "plan": plan_pub,
         "seguimiento": seguimiento_res,
         "alertas_seguridad": alertas,
+        # Informativo: no suma puntos (los pesos de los niveles suman 100 sin este componente).
+        "examen_fisico": {"signos_vitales_tomados": session.signos_tomados} if signos.activo(caso) else None,
         "revision_clinica": seguimiento.resumen_revision(caso),
         "feedback": feedback,
         "citas": citas,

@@ -121,6 +121,15 @@ export default function Results({
         </section>
       )}
 
+      {r.examen_fisico && (
+        <p className={`examen-fisico ${r.examen_fisico.signos_vitales_tomados ? 'ok' : 'mal'}`}>
+          <i className={`bi ${r.examen_fisico.signos_vitales_tomados ? 'bi-check-circle-fill' : 'bi-exclamation-circle'}`} />{' '}
+          {r.examen_fisico.signos_vitales_tomados
+            ? 'Tomaste los signos vitales.'
+            : 'No tomaste los signos vitales: en una consulta real siempre se toman. No afectó tu puntaje.'}
+        </p>
+      )}
+
       <p className={`dx ${r.diagnostico_correcto ? 'ok' : 'mal'}`}>
         <strong>Diagnóstico real:</strong> {r.diagnostico_real}
         <br />
@@ -295,7 +304,7 @@ export default function Results({
       {(r.pruebas || r.plan) && r.revision_clinica && (
         <p className={`revision-aviso ${r.revision_clinica.contenido_sin_validar ? 'sin-validar' : 'validado'}`} role="note">
           {r.revision_clinica.contenido_sin_validar
-            ? 'Contenido de pruebas y plan sin validar clínicamente: no lo uses como referencia médica.'
+            ? 'Contenido de signos vitales, pruebas y plan sin validar clínicamente: no lo uses como referencia médica.'
             : `Caso validado por ${r.revision_clinica.revisado_por}.`}
         </p>
       )}

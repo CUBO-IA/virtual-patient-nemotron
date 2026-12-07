@@ -144,6 +144,32 @@
       "revisado_por": null,
       "fecha": null,
       "fuente": null
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.3,
+        37.0
+      ],
+      "pa_sistolica": [
+        148,
+        176
+      ],
+      "pa_diastolica": [
+        88,
+        106
+      ],
+      "fc_lpm": [
+        96,
+        116
+      ],
+      "fr_rpm": [
+        20,
+        24
+      ],
+      "spo2_pct": [
+        93,
+        96
+      ]
     }
   },
   {
@@ -291,6 +317,32 @@
       "revisado_por": null,
       "fecha": null,
       "fuente": null
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.5,
+        37.2
+      ],
+      "pa_sistolica": [
+        176,
+        206
+      ],
+      "pa_diastolica": [
+        96,
+        116
+      ],
+      "fc_lpm": [
+        68,
+        92
+      ],
+      "fr_rpm": [
+        16,
+        20
+      ],
+      "spo2_pct": [
+        94,
+        97
+      ]
     }
   },
   {
@@ -433,6 +485,32 @@
       "revisado_por": null,
       "fecha": null,
       "fuente": null
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        38.6,
+        39.8
+      ],
+      "pa_sistolica": [
+        98,
+        120
+      ],
+      "pa_diastolica": [
+        58,
+        76
+      ],
+      "fc_lpm": [
+        112,
+        132
+      ],
+      "fr_rpm": [
+        26,
+        32
+      ],
+      "spo2_pct": [
+        86,
+        91
+      ]
     }
   },
   {
@@ -570,6 +648,32 @@
       "revisado_por": null,
       "fecha": null,
       "fuente": null
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        37.0,
+        38.4
+      ],
+      "pa_sistolica": [
+        88,
+        102
+      ],
+      "pa_diastolica": [
+        56,
+        68
+      ],
+      "fc_lpm": [
+        110,
+        126
+      ],
+      "fr_rpm": [
+        22,
+        26
+      ],
+      "spo2_pct": [
+        95,
+        98
+      ]
     }
   },
   {
@@ -704,6 +808,32 @@
       "revisado_por": null,
       "fecha": null,
       "fuente": null
+    },
+    "signos_vitales": {
+      "temperatura_c": [
+        36.7,
+        37.4
+      ],
+      "pa_sistolica": [
+        110,
+        126
+      ],
+      "pa_diastolica": [
+        70,
+        82
+      ],
+      "fc_lpm": [
+        76,
+        92
+      ],
+      "fr_rpm": [
+        14,
+        18
+      ],
+      "spo2_pct": [
+        97,
+        99
+      ]
     }
   }
 ]

@@ -30,7 +30,11 @@
       "actividad_fisica": "fútbol, partidos improvisados, caminar, montar bicicleta",
       "trabajo": "venta al por menor de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 61.7,
+    "estatura_cm": 151,
+    "imc": 27.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_002",
@@ -63,7 +67,11 @@
       "actividad_fisica": "fútbol, voleibol de playa, pedaleo, correr",
       "trabajo": "panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.0,
+    "estatura_cm": 153,
+    "imc": 26.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_003",
@@ -96,7 +104,11 @@
       "actividad_fisica": "montar en bicicleta, recorrer senderos, salir a correr, tiro con arco",
       "trabajo": "cultivar hortalizas, melones, raíces y tubérculos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 49.4,
+    "estatura_cm": 168,
+    "imc": 17.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_004",
@@ -129,7 +141,11 @@
       "actividad_fisica": null,
       "trabajo": "Instala antenas, configura enrutadores y puntos de acceso, realiza pruebas de señal"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 54.7,
+    "estatura_cm": 150,
+    "imc": 24.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_005",
@@ -162,7 +178,11 @@
       "actividad_fisica": "Caminata ligera, paseo en bicicleta, ver partidos de fútbol",
       "trabajo": "Empleadora de personal doméstico, ayudante de limpieza, gestión de compra de insumos, organización del hogar"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 44.4,
+    "estatura_cm": 152,
+    "imc": 19.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_006",
@@ -195,7 +215,11 @@
       "actividad_fisica": "baloncesto, futsal, correr por los senderos del Parque Cuscatlán",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 84.1,
+    "estatura_cm": 164,
+    "imc": 31.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_007",
@@ -228,7 +252,11 @@
       "actividad_fisica": "partidos de fútbol, bicicleta de montaña, correr por los caminos",
       "trabajo": "taller de elaboración de productos alimenticios"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.1,
+    "estatura_cm": 163,
+    "imc": 26.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_008",
@@ -261,7 +289,11 @@
       "actividad_fisica": "caminatas, tai chi, aeróbicos suaves",
       "trabajo": "vendedora en el mercado de San Salvador Centro"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 65.2,
+    "estatura_cm": 156,
+    "imc": 26.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_009",
@@ -294,7 +326,11 @@
       "actividad_fisica": "Caminar, jugar fútbol 7, nadar.",
       "trabajo": "Coordina equipos en construcción, controla inventario, revisa detalles."
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.6,
+    "estatura_cm": 166,
+    "imc": 20.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_010",
@@ -327,7 +363,11 @@
       "actividad_fisica": null,
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.6,
+    "estatura_cm": 155,
+    "imc": 26.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_011",
@@ -360,7 +400,11 @@
       "actividad_fisica": "fútbol, futsal, baloncesto, ciclismo de montaña, correr",
       "trabajo": "explotación mixta de cultivos y ganado"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.8,
+    "estatura_cm": 152,
+    "imc": 25.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_012",
@@ -393,7 +437,11 @@
       "actividad_fisica": "juega fútbol, recorre senderos en bicicleta",
       "trabajo": "jornalero, finca vecina, parcela propia, venta directa en mercados"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 60.1,
+    "estatura_cm": 150,
+    "imc": 26.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_013",
@@ -426,7 +474,11 @@
       "actividad_fisica": "caminatas suaves, clases de estiramiento",
       "trabajo": "operadora y supervisora en centros de llamadas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 55.0,
+    "estatura_cm": 154,
+    "imc": 23.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_014",
@@ -459,7 +511,11 @@
       "actividad_fisica": null,
       "trabajo": "empleada en un puesto de restaurantes y comida ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 52.7,
+    "estatura_cm": 147,
+    "imc": 24.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_015",
@@ -492,7 +548,11 @@
       "actividad_fisica": "jugar fútbol, montar bicicleta",
       "trabajo": "docente de segundo ciclo en el Colegio Público de Santa Ana Oeste"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.1,
+    "estatura_cm": 156,
+    "imc": 23.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_016",
@@ -525,7 +585,11 @@
       "actividad_fisica": "fútbol, bailar reggaetón",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 50.9,
+    "estatura_cm": 147,
+    "imc": 23.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_017",
@@ -558,7 +622,11 @@
       "actividad_fisica": "fútbol, bicicleta, caminar, básquet",
       "trabajo": "auxiliar de limpieza, recepción, coordinación de turnos y citas médicas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 79.1,
+    "estatura_cm": 168,
+    "imc": 28.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_018",
@@ -591,7 +659,11 @@
       "actividad_fisica": null,
       "trabajo": "auxiliar de instalación y mantenimiento en telecomunicaciones"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 56.6,
+    "estatura_cm": 154,
+    "imc": 23.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_019",
@@ -624,7 +696,11 @@
       "actividad_fisica": "Caminar por el parque, dar una vuelta en bicicleta",
       "trabajo": "Colabora en el puesto de tacos de su tío, reponer insumos, organizar inventario"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 53.6,
+    "estatura_cm": 159,
+    "imc": 21.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_020",
@@ -657,7 +733,11 @@
       "actividad_fisica": "fútbol de barrio, correr por los senderos",
       "trabajo": "pupusería ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 68.0,
+    "estatura_cm": 166,
+    "imc": 24.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_021",
@@ -690,7 +770,11 @@
       "actividad_fisica": null,
       "trabajo": "asistente de instalación y operaria de campo en telecomunicaciones inalámbricas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 75.6,
+    "estatura_cm": 155,
+    "imc": 31.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_022",
@@ -723,7 +807,11 @@
       "actividad_fisica": null,
       "trabajo": "propietaria de un cachimbo de pupusas y frituras"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.3,
+    "estatura_cm": 152,
+    "imc": 30.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_023",
@@ -756,7 +844,11 @@
       "actividad_fisica": "fútbol de barrio, bicicleta, partidos de baloncesto",
       "trabajo": "Oficina de Registro y Control de la Municipalidad de Ahuachapán Norte"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 79.4,
+    "estatura_cm": 177,
+    "imc": 25.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_024",
@@ -789,7 +881,11 @@
       "actividad_fisica": "Caminatas por los campos, ocasionalmente con bicicleta.",
       "trabajo": "Asistente administrativa en una universidad privada."
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 65.9,
+    "estatura_cm": 163,
+    "imc": 24.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_025",
@@ -822,7 +918,11 @@
       "actividad_fisica": null,
       "trabajo": "maestra en una escuela privada del centro de La Paz"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 72.7,
+    "estatura_cm": 152,
+    "imc": 31.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_026",
@@ -855,7 +955,11 @@
       "actividad_fisica": "correr, levantar pesas, hacer circuitos de fuerza",
       "trabajo": "cajero auxiliar en la sucursal de la Banca Central"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 81.7,
+    "estatura_cm": 173,
+    "imc": 27.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_027",
@@ -888,7 +992,11 @@
       "actividad_fisica": "fútbol, voleibol, entrenamiento de 5 km, caminar entre cafetales",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 49.3,
+    "estatura_cm": 152,
+    "imc": 21.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_028",
@@ -921,7 +1029,11 @@
       "actividad_fisica": "correr, jugar futsal",
       "trabajo": "Actividades de los hogares como empleador de personal doméstico"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 64.6,
+    "estatura_cm": 162,
+    "imc": 24.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_029",
@@ -954,7 +1066,11 @@
       "actividad_fisica": null,
       "trabajo": "gestión de personal doméstico"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.3,
+    "estatura_cm": 149,
+    "imc": 28.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_030",
@@ -987,7 +1103,11 @@
       "actividad_fisica": null,
       "trabajo": "Elaboración de productos de panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 48.0,
+    "estatura_cm": 149,
+    "imc": 21.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_031",
@@ -1020,7 +1140,11 @@
       "actividad_fisica": null,
       "trabajo": "fabricante de muebles"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.5,
+    "estatura_cm": 167,
+    "imc": 22.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_032",
@@ -1053,7 +1177,11 @@
       "actividad_fisica": "correr por el parque, jugar fútbol, arreglar motocicleta, ver partidos de fútbol",
       "trabajo": "gestiona finca familiar, compró terreno propio, perfecciona técnicas agrícolas, negocia con distribuidores"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 61.7,
+    "estatura_cm": 165,
+    "imc": 22.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_033",
@@ -1086,7 +1214,11 @@
       "actividad_fisica": null,
       "trabajo": "peón en obra de construcción, capataz, dueño de empresa de levantamiento de estructuras residenciales"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 44.1,
+    "estatura_cm": 158,
+    "imc": 17.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_034",
@@ -1119,7 +1251,11 @@
       "actividad_fisica": "Caminatas, baloncesto, estiramientos, ejercicios de respiración",
       "trabajo": "Puesto de comida ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 64.7,
+    "estatura_cm": 156,
+    "imc": 26.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_035",
@@ -1152,7 +1288,11 @@
       "actividad_fisica": "fútbol, futsal, básquet, correr, levantar pesas",
       "trabajo": "finca familiar de cereales, legumbres y semillas oleaginosas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 52.1,
+    "estatura_cm": 162,
+    "imc": 19.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_036",
@@ -1185,7 +1325,11 @@
       "actividad_fisica": "correr por senderos, montar bicicleta, jugar fútbol",
       "trabajo": "dueño de comercio especializado en alimentos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 64.1,
+    "estatura_cm": 164,
+    "imc": 23.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_037",
@@ -1218,7 +1362,11 @@
       "actividad_fisica": "jugar fútbol callejero, montar bicicleta, jugar baloncesto",
       "trabajo": "vendedor en una pulpería, dueño de un comercio de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.7,
+    "estatura_cm": 156,
+    "imc": 23.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_038",
@@ -1251,7 +1399,11 @@
       "actividad_fisica": "recorre el parque, pide en bicicleta, monta tabla de surf",
       "trabajo": "empleada privada en el cultivo de caña de azúcar"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 60.6,
+    "estatura_cm": 152,
+    "imc": 26.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_039",
@@ -1284,7 +1436,11 @@
       "actividad_fisica": "Juega fútbol, anda en bicicleta, participa en voleibol.",
       "trabajo": "Auxiliar administrativa en la oficina municipal de La Paz Oeste."
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 60.5,
+    "estatura_cm": 142,
+    "imc": 30.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_040",
@@ -1317,7 +1473,11 @@
       "actividad_fisica": "caminata, bicicleta, voleibol de playa",
       "trabajo": "peluquería, maquillaje, depilación, asesoría de estilo"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.6,
+    "estatura_cm": 158,
+    "imc": 23.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_041",
@@ -1350,7 +1510,11 @@
       "actividad_fisica": "correr 8 kilómetros, ejercicios de calistenia, montar bicicleta",
       "trabajo": "diseño, ilustración, maquetación"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 82.9,
+    "estatura_cm": 167,
+    "imc": 29.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_042",
@@ -1383,7 +1547,11 @@
       "actividad_fisica": "caminata matutina, aeróbicos los martes, jugar al futbolín los fines de semana",
       "trabajo": "empleadora de personal doméstico"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.5,
+    "estatura_cm": 151,
+    "imc": 27.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_043",
@@ -1416,7 +1584,11 @@
       "actividad_fisica": null,
       "trabajo": "coordinador de eventos y presupuestos en una asociación comunitaria"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.7,
+    "estatura_cm": 174,
+    "imc": 24.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_044",
@@ -1449,7 +1621,11 @@
       "actividad_fisica": null,
       "trabajo": "cultivo de cereales, legumbres y semillas oleaginosas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.8,
+    "estatura_cm": 161,
+    "imc": 24.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_045",
@@ -1482,7 +1658,11 @@
       "actividad_fisica": "fútbol, bicicleta, baloncesto",
       "trabajo": "emprendimiento de actividades de esparcimiento y recreativas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 104.4,
+    "estatura_cm": 168,
+    "imc": 37.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_046",
@@ -1515,7 +1695,11 @@
       "actividad_fisica": null,
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 81.4,
+    "estatura_cm": 156,
+    "imc": 33.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_047",
@@ -1548,7 +1732,11 @@
       "actividad_fisica": null,
       "trabajo": "costurera, abrió su propio taller de costura"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 61.1,
+    "estatura_cm": 146,
+    "imc": 28.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_048",
@@ -1581,7 +1769,11 @@
       "actividad_fisica": "correr, jugar futsal, asistir a partidos de fútbol, clases de yoga",
       "trabajo": "encargado de inspección de calidad en una planta de productos domésticos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 67.5,
+    "estatura_cm": 163,
+    "imc": 25.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_049",
@@ -1614,7 +1806,11 @@
       "actividad_fisica": "Jugar futsal, surfear, voleibol de playa, correr y remo.",
       "trabajo": "Asistente de cocina y cajera principal en el puesto 'El Sazón'."
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 49.5,
+    "estatura_cm": 145,
+    "imc": 23.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_050",
@@ -1647,7 +1843,11 @@
       "actividad_fisica": "jugar al fútbol de salón, ciclismo, caminar",
       "trabajo": "dirige un taller de elaboración de productos lácteos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 54.0,
+    "estatura_cm": 161,
+    "imc": 20.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_051",
@@ -1680,7 +1880,11 @@
       "actividad_fisica": "fútbol, bicicleta, surf, caminatas",
       "trabajo": "gestión doméstica, coordinación de cuidadores, cocineras y limpiadoras"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.2,
+    "estatura_cm": 155,
+    "imc": 29.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_052",
@@ -1713,7 +1917,11 @@
       "actividad_fisica": "caminar por el Parque Miraflores, hacer estiramientos, clases de tai chi",
       "trabajo": "panadería del barrio"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 61.8,
+    "estatura_cm": 146,
+    "imc": 29.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_053",
@@ -1746,7 +1954,11 @@
       "actividad_fisica": "caminata ligera, ejercicios de silla",
       "trabajo": "gestión de personal doméstico, organización de servicios del hogar"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.7,
+    "estatura_cm": 148,
+    "imc": 26.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_054",
@@ -1779,7 +1991,11 @@
       "actividad_fisica": "fútbol, montar bici, básquetbol, trote ligero",
       "trabajo": "encargado de turno en una empresa de confección de ropa"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 69.3,
+    "estatura_cm": 158,
+    "imc": 27.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_055",
@@ -1812,7 +2028,11 @@
       "actividad_fisica": null,
       "trabajo": "propietaria de una tienda de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.6,
+    "estatura_cm": 148,
+    "imc": 28.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_056",
@@ -1845,7 +2065,11 @@
       "actividad_fisica": "corre, juega fútsal, camina",
       "trabajo": "cultivo de hortalizas, melones, raíces y tubérculos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 69.1,
+    "estatura_cm": 164,
+    "imc": 25.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_057",
@@ -1878,7 +2102,11 @@
       "actividad_fisica": null,
       "trabajo": "panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 48.1,
+    "estatura_cm": 150,
+    "imc": 21.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_058",
@@ -1911,7 +2139,11 @@
       "actividad_fisica": "camina diez minutos, juega pelota",
       "trabajo": "cultivo de cereales, legumbres y semillas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 66.6,
+    "estatura_cm": 167,
+    "imc": 23.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_059",
@@ -1944,7 +2176,11 @@
       "actividad_fisica": "caminar alrededor del Parque Central, practicar ejercicios de bajo impacto",
       "trabajo": "trabajadora del sector comercio"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 82.0,
+    "estatura_cm": 155,
+    "imc": 34.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_060",
@@ -1977,7 +2213,11 @@
       "actividad_fisica": "fútbol, correr, montar en bicicleta de montaña",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 72.7,
+    "estatura_cm": 165,
+    "imc": 26.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_061",
@@ -2010,7 +2250,11 @@
       "actividad_fisica": "fútbol, caminar por el parque, montar bicicleta",
       "trabajo": "atención al público, gestión de expedientes en la municipalidad"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.1,
+    "estatura_cm": 166,
+    "imc": 22.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_062",
@@ -2043,7 +2287,11 @@
       "actividad_fisica": "correr por los senderos, pedalear su bicicleta, lanzar tiros al arco",
       "trabajo": "asistente en una pequeña empresa de otros servicios"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.5,
+    "estatura_cm": 157,
+    "imc": 25.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_063",
@@ -2076,7 +2324,11 @@
       "actividad_fisica": "partidos de fútbol, caminar, montar bicicleta, caminatas al atardecer",
       "trabajo": "dirige un pequeño negocio agrícola que emplea a varios jornaleros"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 77.0,
+    "estatura_cm": 166,
+    "imc": 27.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_064",
@@ -2109,7 +2361,11 @@
       "actividad_fisica": "caminar por la avenida principal, jugar fútbol informal, pedalear en bicicleta",
       "trabajo": "venta de partes, piezas y accesorios para vehículos automotores"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 110.8,
+    "estatura_cm": 177,
+    "imc": 35.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_065",
@@ -2142,7 +2398,11 @@
       "actividad_fisica": "fútbol, surfear en El Tunco, ciclovía",
       "trabajo": "sector agrícola, finca familiar, supervisar rotación de cultivos, selección de semillas, gestión de riegos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.7,
+    "estatura_cm": 162,
+    "imc": 27.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_066",
@@ -2175,7 +2435,11 @@
       "actividad_fisica": "entrenar al pie del gol, recorrer el parque, pedalear en bicicleta",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 84.1,
+    "estatura_cm": 180,
+    "imc": 26.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_067",
@@ -2208,7 +2472,11 @@
       "actividad_fisica": "camina cinco cuadras, se sube a su bicicleta, visita la piscina municipal",
       "trabajo": "trabajando en el sector de restaurantes y comida ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 66.5,
+    "estatura_cm": 162,
+    "imc": 25.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_068",
@@ -2241,7 +2509,11 @@
       "actividad_fisica": "fútbol 5, baloncesto, pedalear",
       "trabajo": "supervisor de obra en construcción"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 95.8,
+    "estatura_cm": 176,
+    "imc": 30.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_069",
@@ -2274,7 +2546,11 @@
       "actividad_fisica": "correr alrededor del Parque Central, asistir al gimnasio",
       "trabajo": "asistente en una pequeña agencia de publicidad"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 60.6,
+    "estatura_cm": 156,
+    "imc": 24.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_070",
@@ -2307,7 +2583,11 @@
       "actividad_fisica": "correr alrededor del Parque Central, paseos en bicicleta, clases de yoga",
       "trabajo": "peluquería y tratamientos de belleza"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 53.8,
+    "estatura_cm": 149,
+    "imc": 24.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_071",
@@ -2340,7 +2620,11 @@
       "actividad_fisica": "camina diez cuadras alrededor del parque central, juega fútbol informal los domingos",
       "trabajo": "operaria y supervisora en un taller de ensamblaje, fundó su propio taller"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 77.6,
+    "estatura_cm": 153,
+    "imc": 33.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_072",
@@ -2373,7 +2657,11 @@
       "actividad_fisica": null,
       "trabajo": "lavado y limpieza, incluida la limpieza en seco, de ropa y piel"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.1,
+    "estatura_cm": 155,
+    "imc": 26.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_073",
@@ -2406,7 +2694,11 @@
       "actividad_fisica": null,
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 65.7,
+    "estatura_cm": 155,
+    "imc": 27.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_074",
@@ -2439,7 +2731,11 @@
       "actividad_fisica": "fútbol sala, ciclovía, senderismo, partidos de fútbol",
       "trabajo": "comercio minorista de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.0,
+    "estatura_cm": 163,
+    "imc": 21.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_075",
@@ -2472,7 +2768,11 @@
       "actividad_fisica": "correr, futsal, baloncesto, ver partidos de fútbol",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 47.5,
+    "estatura_cm": 152,
+    "imc": 20.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_076",
@@ -2505,7 +2805,11 @@
       "actividad_fisica": "caminar o a pedalear por los campos, entrenar fútbol de barrio",
       "trabajo": "trabajando en el sector de restaurantes y comida ambulante en San Miguel Centro"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 51.8,
+    "estatura_cm": 155,
+    "imc": 21.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_077",
@@ -2538,7 +2842,11 @@
       "actividad_fisica": "fútbol de cinco contra cinco, surf, correr, montar bicicleta",
       "trabajo": "gestiona personal doméstico, cocina, cuidado de niños, contabilidad"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 45.8,
+    "estatura_cm": 146,
+    "imc": 21.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_078",
@@ -2571,7 +2879,11 @@
       "actividad_fisica": "correr, jugar fútbol, pedalear",
       "trabajo": "gestión gastronómica, supervisar cocina, inventarios, diseñar menús, revisar procesos, capacitar al personal, asegurar normas sanitarias"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 52.7,
+    "estatura_cm": 147,
+    "imc": 24.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_079",
@@ -2604,7 +2916,11 @@
       "actividad_fisica": "caminar, aeróbicos",
       "trabajo": "empleada doméstica"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.3,
+    "estatura_cm": 147,
+    "imc": 29.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_080",
@@ -2637,7 +2953,11 @@
       "actividad_fisica": "camina alrededor del Parque Central, ciclismo recreativo, ver partidos de fútbol",
       "trabajo": "empleadora de personal doméstico"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 82.3,
+    "estatura_cm": 163,
+    "imc": 31.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_081",
@@ -2670,7 +2990,11 @@
       "actividad_fisica": "fútbol, voleibol, caminar con su perro",
       "trabajo": "auxiliar administrativa en la oficina municipal"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 53.5,
+    "estatura_cm": 150,
+    "imc": 23.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_082",
@@ -2703,7 +3027,11 @@
       "actividad_fisica": "caminatas, paseos en bicicleta, estiramientos, ejercicios de fuerza",
       "trabajo": "empleada en restaurantes y comida ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.8,
+    "estatura_cm": 151,
+    "imc": 32.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_083",
@@ -2736,7 +3064,11 @@
       "actividad_fisica": null,
       "trabajo": "cajera, asistente de operaciones, coordina a un par de compañeros en servicios financieros"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.9,
+    "estatura_cm": 159,
+    "imc": 23.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_084",
@@ -2769,7 +3101,11 @@
       "actividad_fisica": "caminata de una hora, partidos de fútbol, breve sesión de estiramiento",
       "trabajo": "tienda familiar de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 78.1,
+    "estatura_cm": 150,
+    "imc": 34.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_085",
@@ -2802,7 +3138,11 @@
       "actividad_fisica": "caminata matutina, fútbol, voleibol, baloncesto",
       "trabajo": "panadería, encargada de producción"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 55.2,
+    "estatura_cm": 149,
+    "imc": 24.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_086",
@@ -2835,7 +3175,11 @@
       "actividad_fisica": null,
       "trabajo": "Abrió un pequeño puesto de comercio en San Salvador Este"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 55.6,
+    "estatura_cm": 150,
+    "imc": 24.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_087",
@@ -2868,7 +3212,11 @@
       "actividad_fisica": "fútbol, caminatas, baloncesto, carreras de 5 kilómetros",
       "trabajo": "supervisor de equipos en construcción de edificios"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 74.3,
+    "estatura_cm": 167,
+    "imc": 26.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_088",
@@ -2901,7 +3249,11 @@
       "actividad_fisica": "fútbol, pedaleo",
       "trabajo": "trabajador familiar no remunerado en la finca"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 65.4,
+    "estatura_cm": 173,
+    "imc": 21.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_089",
@@ -2934,7 +3286,11 @@
       "actividad_fisica": "caminar por senderos, subir en bicicleta",
       "trabajo": "limpiando, planchando, manteniendo el orden de los hogares"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.5,
+    "estatura_cm": 152,
+    "imc": 30.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_090",
@@ -2967,7 +3323,11 @@
       "actividad_fisica": null,
       "trabajo": "empleadora de personal doméstico"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 70.3,
+    "estatura_cm": 151,
+    "imc": 30.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_091",
@@ -3000,7 +3360,11 @@
       "actividad_fisica": null,
       "trabajo": "Taller de carpintería, ofrece piezas de diseño tradicional."
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 56.0,
+    "estatura_cm": 160,
+    "imc": 21.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_092",
@@ -3033,7 +3397,11 @@
       "actividad_fisica": null,
       "trabajo": "puesto de comida ambulante, sirviendo pupusas y tacos, dirigiendo su propio puesto"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 70.3,
+    "estatura_cm": 145,
+    "imc": 33.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_093",
@@ -3066,7 +3434,11 @@
       "actividad_fisica": null,
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 75.8,
+    "estatura_cm": 154,
+    "imc": 32.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_094",
@@ -3099,7 +3471,11 @@
       "actividad_fisica": "fútbol de barrio, ciclismo, caminatas, tiros libres de baloncesto",
       "trabajo": "coordina materiales en construcción, supervisa edificios, controla calidad del hormigón"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.0,
+    "estatura_cm": 172,
+    "imc": 21.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_095",
@@ -3132,7 +3508,11 @@
       "actividad_fisica": "caminatas matutinas por los cerros, jugar fútbol, paseos en bicicleta",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.1,
+    "estatura_cm": 150,
+    "imc": 27.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_096",
@@ -3165,7 +3545,11 @@
       "actividad_fisica": "caminar, pedalear",
       "trabajo": "comercio ambulante de alimentos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 72.7,
+    "estatura_cm": 161,
+    "imc": 28.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_097",
@@ -3198,7 +3582,11 @@
       "actividad_fisica": "correr, pedaleo, jugar fútbol sala, gimnasio",
       "trabajo": "chofer en empresa de transporte urbano"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 74.9,
+    "estatura_cm": 163,
+    "imc": 28.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_098",
@@ -3231,7 +3619,11 @@
       "actividad_fisica": "correr, futsal, pedalear, crossfit",
       "trabajo": "cultivo de cereales, legumbres y semillas oleaginosas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.0,
+    "estatura_cm": 150,
+    "imc": 25.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_099",
@@ -3264,7 +3656,11 @@
       "actividad_fisica": "caminar por el parque, voleibol, ejercicios de estiramiento",
       "trabajo": "venta al por menor de productos farmacéuticos, médicos, cosméticos y artículos de tocador"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 47.4,
+    "estatura_cm": 152,
+    "imc": 20.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_100",
@@ -3297,7 +3693,11 @@
       "actividad_fisica": null,
       "trabajo": "vende alimentos, bebidas y tabaco en el mercado"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 53.5,
+    "estatura_cm": 150,
+    "imc": 23.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_101",
@@ -3330,7 +3730,11 @@
       "actividad_fisica": "caminata de varios kilómetros, bicicleta de montaña, ver fútbol, tiro con arco",
       "trabajo": "mantenimiento y reparación de vehículos automotores"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 92.6,
+    "estatura_cm": 165,
+    "imc": 34.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_102",
@@ -3363,7 +3767,11 @@
       "actividad_fisica": "ver partidos de fútbol, jugar fútbol callejero, correr, montar en bicicleta",
       "trabajo": "tiendita de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.4,
+    "estatura_cm": 167,
+    "imc": 26.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_103",
@@ -3396,7 +3804,11 @@
       "actividad_fisica": "camina por el Malecón, corre, juega fútbol, voleibol, prueba surf, hace yoga",
       "trabajo": "asistente de venta en ferretería, supervisora, capacita a empleados"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 64.4,
+    "estatura_cm": 153,
+    "imc": 27.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_104",
@@ -3429,7 +3841,11 @@
       "actividad_fisica": null,
       "trabajo": "vendedor al por menor en el Mercado Central"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 78.1,
+    "estatura_cm": 166,
+    "imc": 28.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_105",
@@ -3462,7 +3878,11 @@
       "actividad_fisica": "pedalea por los senderos del campo, jugar un tiro libre con amigos",
       "trabajo": "mecánico de planta en un taller de repuestos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.8,
+    "estatura_cm": 160,
+    "imc": 24.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_106",
@@ -3495,7 +3915,11 @@
       "actividad_fisica": "fútbol, correr alrededor del Parque Central",
       "trabajo": "Oficina de Servicios al Ciudadano de la Municipalidad de Sonsonate"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 55.1,
+    "estatura_cm": 164,
+    "imc": 20.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_107",
@@ -3528,7 +3952,11 @@
       "actividad_fisica": "fútbol, bicicleta de montaña, trotes matutinos",
       "trabajo": "taller de mantenimiento y reparación de vehículos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 52.7,
+    "estatura_cm": 151,
+    "imc": 23.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_108",
@@ -3561,7 +3989,11 @@
       "actividad_fisica": "caminar por el parque central, ver partidos de fútbol",
       "trabajo": "comerciante independiente, tienda de abarrotes"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 81.4,
+    "estatura_cm": 160,
+    "imc": 31.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_109",
@@ -3594,7 +4026,11 @@
       "actividad_fisica": null,
       "trabajo": "puesto de comida ambulante en el mercado"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 56.5,
+    "estatura_cm": 148,
+    "imc": 25.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_110",
@@ -3627,7 +4063,11 @@
       "actividad_fisica": "caminatas, clases de aeróbicos, voleibol amistoso",
       "trabajo": "en una tiendita, coordinación de turnos, capacitación de nuevos ayudantes"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 51.2,
+    "estatura_cm": 156,
+    "imc": 21.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_111",
@@ -3660,7 +4100,11 @@
       "actividad_fisica": "caminar por el malecón, dar una vuelta en bicicleta, jugar fútbol informal",
       "trabajo": "operadora en centros de llamadas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 67.3,
+    "estatura_cm": 143,
+    "imc": 32.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_112",
@@ -3693,7 +4137,11 @@
       "actividad_fisica": null,
       "trabajo": "tiendita de alimentos y bebidas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 66.6,
+    "estatura_cm": 152,
+    "imc": 28.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_113",
@@ -3726,7 +4174,11 @@
       "actividad_fisica": null,
       "trabajo": "transporte urbano y suburbano de pasajeros en microbús"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 72.2,
+    "estatura_cm": 163,
+    "imc": 27.2,
+    "antropometria_version": 1
   },
   {
     "id": "p_114",
@@ -3759,7 +4211,11 @@
       "actividad_fisica": "caminar alrededor de su finca, caminata grupal, subir a la bici",
       "trabajo": "comida ambulante, amasar masa, freír empanadas, servir pupusas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.7,
+    "estatura_cm": 153,
+    "imc": 31.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_115",
@@ -3792,7 +4248,11 @@
       "actividad_fisica": "trotar por el Parque Cuscatlán",
       "trabajo": "taller de confección especializado en camisetas, blusas y pantalones de algodón"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 47.5,
+    "estatura_cm": 157,
+    "imc": 19.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_116",
@@ -3825,7 +4285,11 @@
       "actividad_fisica": "ver partidos de fútbol, jugar balón, caminar, montar bicicleta",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 67.9,
+    "estatura_cm": 168,
+    "imc": 24.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_117",
@@ -3858,7 +4322,11 @@
       "actividad_fisica": "juega fútbol, corre por los cerros, monta bicicleta de montaña",
       "trabajo": "comercio de productos farmacéuticos y cosméticos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 69.8,
+    "estatura_cm": 156,
+    "imc": 28.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_118",
@@ -3891,7 +4359,11 @@
       "actividad_fisica": "jugar fútbol, correr por los senderos, voleibol",
       "trabajo": "asistente de cocina y cajera, supervisora en un puesto de tacos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 50.1,
+    "estatura_cm": 146,
+    "imc": 23.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_119",
@@ -3924,7 +4396,11 @@
       "actividad_fisica": "fútbol, bicicleta, surf, correr",
       "trabajo": "asistente técnico y encargado de diagnóstico de motores y alineación de chasis"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 75.1,
+    "estatura_cm": 162,
+    "imc": 28.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_120",
@@ -3957,7 +4433,11 @@
       "actividad_fisica": "fútbol, voleibol de arena, correr, andar en bicicleta",
       "trabajo": "gestiona el puesto de venta en el mercado municipal"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 56.4,
+    "estatura_cm": 149,
+    "imc": 25.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_121",
@@ -3990,7 +4470,11 @@
       "actividad_fisica": "organizar partidos de fútbol, montar en bicicleta, practicar baloncesto",
       "trabajo": "chofer y asistente de logística, fundó su propia empresa de transporte terrestre"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 93.2,
+    "estatura_cm": 172,
+    "imc": 31.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_122",
@@ -4023,7 +4507,11 @@
       "actividad_fisica": null,
       "trabajo": "fabricación de productos metálicos para uso estructural"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 62.9,
+    "estatura_cm": 160,
+    "imc": 24.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_123",
@@ -4056,7 +4544,11 @@
       "actividad_fisica": null,
       "trabajo": "auxiliar de archivo, coordinadora de procesos administrativos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 67.9,
+    "estatura_cm": 156,
+    "imc": 27.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_124",
@@ -4089,7 +4581,11 @@
       "actividad_fisica": "camina al amanecer, monta en bicicleta, participa en torneos de voleibol",
       "trabajo": "abrió su propia empresa mayorista de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 68.1,
+    "estatura_cm": 156,
+    "imc": 28.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_125",
@@ -4122,7 +4618,11 @@
       "actividad_fisica": "jugar fútbol, hacer caminatas, pedalear en bicicleta de montaña",
       "trabajo": "conductor de furgoneta en servicio de transporte de carga"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 76.8,
+    "estatura_cm": 161,
+    "imc": 29.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_126",
@@ -4155,7 +4655,11 @@
       "actividad_fisica": "caminatas matutinas, montar bicicleta, ver partidos de fútbol",
       "trabajo": "empleada pública en una escuela de preescolar y primaria"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 53.1,
+    "estatura_cm": 147,
+    "imc": 24.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_127",
@@ -4188,7 +4692,11 @@
       "actividad_fisica": "caminar por el Parque Tecnológico, clases de aeróbicos",
       "trabajo": "vendedora de pupusas, empleada en una cantina"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.8,
+    "estatura_cm": 152,
+    "imc": 25.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_128",
@@ -4221,7 +4729,11 @@
       "actividad_fisica": null,
       "trabajo": "tienda familiar de La Libertad Oeste, venta al por menor de alimentos, bebidas y tabaco"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 58.9,
+    "estatura_cm": 148,
+    "imc": 26.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_129",
@@ -4254,7 +4766,11 @@
       "actividad_fisica": "caminatas, pedaleo, clases de gimnasia",
       "trabajo": "cultivo de cereales, legumbres y semillas oleaginosas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 60.2,
+    "estatura_cm": 162,
+    "imc": 22.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_130",
@@ -4287,7 +4803,11 @@
       "actividad_fisica": "fútbol de salón, caminar por los senderos, voleibol",
       "trabajo": "panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 43.2,
+    "estatura_cm": 145,
+    "imc": 20.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_131",
@@ -4320,7 +4840,11 @@
       "actividad_fisica": "caminar por el parque, jugar fútbol de salón, pedalear por la ciclovía",
       "trabajo": "transporte terrestre, empresa de logística"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 85.7,
+    "estatura_cm": 163,
+    "imc": 32.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_132",
@@ -4353,7 +4877,11 @@
       "actividad_fisica": "correr, pedalear, nadar",
       "trabajo": "peluquería, tratamientos de belleza"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 68.1,
+    "estatura_cm": 158,
+    "imc": 27.3,
+    "antropometria_version": 1
   },
   {
     "id": "p_133",
@@ -4386,7 +4914,11 @@
       "actividad_fisica": null,
       "trabajo": "trabajando en la parroquia de La Paz Este, encargado de la oficina administrativa"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 70.2,
+    "estatura_cm": 168,
+    "imc": 24.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_134",
@@ -4419,7 +4951,11 @@
       "actividad_fisica": null,
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 77.4,
+    "estatura_cm": 158,
+    "imc": 31.0,
+    "antropometria_version": 1
   },
   {
     "id": "p_135",
@@ -4452,7 +4988,11 @@
       "actividad_fisica": null,
       "trabajo": "chofer auxiliar en una empresa de mudanzas, propietario de un negocio de transporte terrestre"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 55.0,
+    "estatura_cm": 160,
+    "imc": 21.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_136",
@@ -4485,7 +5025,11 @@
       "actividad_fisica": "jugar fútbol, subirse a la bicicleta, jugar baloncesto",
       "trabajo": "cultivo de maíz, frijol y girasol"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 65.0,
+    "estatura_cm": 162,
+    "imc": 24.8,
+    "antropometria_version": 1
   },
   {
     "id": "p_137",
@@ -4518,7 +5062,11 @@
       "actividad_fisica": "fútbol sala, pedaleo, clases de baile",
       "trabajo": "docente de enseñanza secundaria"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 56.5,
+    "estatura_cm": 153,
+    "imc": 24.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_138",
@@ -4551,7 +5099,11 @@
       "actividad_fisica": null,
       "trabajo": "cultivo de cafetos, preparar el suelo, sembrar, podar, reconocer el momento de la cosecha"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 63.3,
+    "estatura_cm": 164,
+    "imc": 23.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_139",
@@ -4584,7 +5136,11 @@
       "actividad_fisica": "caminar despacio, subirse a bicicleta",
       "trabajo": "conductor de transporte urbano y suburbano"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.4,
+    "estatura_cm": 167,
+    "imc": 25.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_140",
@@ -4617,7 +5173,11 @@
       "actividad_fisica": "fútbol, pedaleo, natación, caminatas nocturnas",
       "trabajo": "actividades de restaurantes y comida ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.1,
+    "estatura_cm": 162,
+    "imc": 27.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_141",
@@ -4650,7 +5210,11 @@
       "actividad_fisica": null,
       "trabajo": "chofer principal y coordinador de vehículos en una compañía de transporte de carga"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 54.7,
+    "estatura_cm": 159,
+    "imc": 21.6,
+    "antropometria_version": 1
   },
   {
     "id": "p_142",
@@ -4683,7 +5247,11 @@
       "actividad_fisica": "Jugar fútbol, disparar triples, montar en bicicleta.",
       "trabajo": null
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.6,
+    "estatura_cm": 164,
+    "imc": 21.4,
+    "antropometria_version": 1
   },
   {
     "id": "p_143",
@@ -4716,7 +5284,11 @@
       "actividad_fisica": null,
       "trabajo": "en una empresa privada del sector de otras actividades especializadas de construcción"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 91.3,
+    "estatura_cm": 176,
+    "imc": 29.5,
+    "antropometria_version": 1
   },
   {
     "id": "p_144",
@@ -4749,7 +5321,11 @@
       "actividad_fisica": "caminar alrededor del Parque Libertad, jugar fútbol, practicar ciclismo",
       "trabajo": "propietario de un puesto de alimentos en el mercado de Santa Ana Norte"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.1,
+    "estatura_cm": 168,
+    "imc": 25.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_145",
@@ -4782,7 +5358,11 @@
       "actividad_fisica": "correr por el Parque Libertad, pedalea en la ciclovía",
       "trabajo": "vende pupusas y yuca frita en un puesto ambulante"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 50.4,
+    "estatura_cm": 149,
+    "imc": 22.7,
+    "antropometria_version": 1
   },
   {
     "id": "p_146",
@@ -4815,7 +5395,11 @@
       "actividad_fisica": "camina por senderos, lleva bicicleta, natación en laguna, voleibol de playa",
       "trabajo": "cuida finca familiar, cultiva maíz, frijol y girasol, aplica fertilizantes orgánicos, controla plagas"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 70.5,
+    "estatura_cm": 153,
+    "imc": 30.1,
+    "antropometria_version": 1
   },
   {
     "id": "p_147",
@@ -4848,7 +5432,11 @@
       "actividad_fisica": null,
       "trabajo": "venta al por menor en comercios no especializados"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 71.3,
+    "estatura_cm": 160,
+    "imc": 27.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_148",
@@ -4881,7 +5469,11 @@
       "actividad_fisica": "caminar, jugar al fútbol, tejer",
       "trabajo": "panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 73.9,
+    "estatura_cm": 160,
+    "imc": 28.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_149",
@@ -4914,7 +5506,11 @@
       "actividad_fisica": null,
       "trabajo": "panadería"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 70.4,
+    "estatura_cm": 156,
+    "imc": 28.9,
+    "antropometria_version": 1
   },
   {
     "id": "p_150",
@@ -4947,6 +5543,10 @@
       "actividad_fisica": "fútbol, surf, voleibol, básquet",
       "trabajo": "mayorista de enseres domésticos"
     },
-    "perfil_version": 1
+    "perfil_version": 1,
+    "peso_kg": 57.7,
+    "estatura_cm": 151,
+    "imc": 25.3,
+    "antropometria_version": 1
   }
 ]

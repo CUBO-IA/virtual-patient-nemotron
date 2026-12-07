@@ -1,9 +1,24 @@
 import { useState } from 'react'
 import GlossaryTip from './GlossaryTip.jsx'
 import PacienteAnimado from './PacienteAnimado.jsx'
+import SignosVitales from './SignosVitales.jsx'
 import { etiquetaEstadoCivil, etiquetaEscolaridad, etiquetaHogar } from '../etiquetas.js'
 
-export default function PatientCard({ paciente, motivo, ver, onToggle, estado, expresion }) {
+const coma = (n) => String(n).replace('.', ',')
+
+export default function PatientCard({
+  paciente,
+  motivo,
+  ver,
+  onToggle,
+  estado,
+  expresion,
+  signosActivo = false,
+  signos = null,
+  cargandoSignos = false,
+  signosBloqueado = false,
+  onTomarSignos,
+}) {
   const [perfilVisible, setPerfilVisible] = useState(false)
   return (
     <aside className="panel card">
@@ -47,9 +62,18 @@ export default function PatientCard({ paciente, motivo, ver, onToggle, estado, e
             {etiquetaEscolaridad(paciente.nivel_educativo) && <><dt>Escolaridad</dt><dd>{etiquetaEscolaridad(paciente.nivel_educativo)}</dd></>}
             {etiquetaHogar(paciente.hogar) && <><dt>Hogar</dt><dd>{etiquetaHogar(paciente.hogar)}</dd></>}
             <dt>Procedencia</dt><dd>{paciente.municipio}, {paciente.departamento}</dd>
+            {paciente.antropometria && (
+              <>
+                <dt>Peso</dt><dd>{coma(paciente.antropometria.peso_kg)} kg ({paciente.antropometria.peso_lb} lb)</dd>
+                <dt>Estatura</dt><dd>{coma(paciente.antropometria.estatura_m.toFixed(2))} m</dd>
+                <dt>IMC</dt><dd>{coma(paciente.antropometria.imc)}</dd>
+              </>
+            )}
           </dl>
         </div>
       )}
+
+      {signosActivo && <SignosVitales signos={signos} cargando={cargandoSignos} bloqueado={signosBloqueado} onTomar={onTomarSignos} />}
     </aside>
   )
 }

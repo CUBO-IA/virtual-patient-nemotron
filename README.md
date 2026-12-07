@@ -23,6 +23,7 @@ Simulador de entrevistas clínicas para estudiantes de medicina. El estudiante c
 | «¿Por qué?» | Junto a cada prueba, medicamento, indicación y disposición de la evaluación, el modelo explica el porqué de la decisión. Con guías cargadas cita fragmentos; sin ellas razona en general (siempre marcado como generado con IA y sin validar). |
 | Modo Urgencias | Práctica aparte: reconoce señales de alarma y elige prioridad (rojo/amarillo/verde) y acción contra el reloj. Solo en modo demostración. |
 | Introducción | Escena animada en pixel art con música y dos diapositivas al abrir la app (`?intro=0` la omite). |
+| Peso, estatura y signos vitales | «Ver datos personales» muestra peso, estatura e IMC (sintéticos, por persona). El botón **Tomar signos vitales** da temperatura, presión, frecuencia cardíaca y respiratoria y saturación de oxígeno según el caso; no puntúan. Como pruebas y plan, son un borrador **sin validar clínicamente**: solo en modo demostración o con el caso validado. |
 | Pruebas, plan y control | Módulos opcionales: pides pruebas (hemograma, radiografía…), indicas un plan de tratamiento y ves cómo evoluciona el paciente a los N días. **Solo se activan en casos validados por un profesional de la salud** (ver más abajo). |
 | RAG (opcional) | Con guías clínicas cargadas, la evaluación cita fragmentos de referencia. |
 

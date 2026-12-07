@@ -5,6 +5,8 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.signos import errores_rangos
 
 def norm(v):
     s = unicodedata.normalize("NFD", str(v).lower())
@@ -29,6 +31,7 @@ def main():
         if u.get("accion_esperada") not in {"emergencias","atencion_inmediata","evaluacion_pronto","consulta_normal"}: errors.append(f"{label}: acción inválida")
         if not u.get("explicacion"): errors.append(f"{label}: falta explicación")
         if c.get("revision_clinica", {}).get("estado") != "pendiente": errors.append(f"{label}: debe quedar pendiente de revisión clínica")
+        if "signos_vitales" in c: errors.extend(f"{label}: signos_vitales: {e}" for e in errores_rangos(c["signos_vitales"]))
         nombres = [norm(n).strip() for n in [c.get("diagnostico", ""), *c.get("diagnostico_alias", [])] if n]
         visible = [c.get("motivo_consulta", ""), *c.get("sintomas", []), *c.get("antecedentes", []), *c.get("habitos", []),
                    *c.get("datos_si_pregunta", {}).values(), *u.get("datos_ocultos", [])]
