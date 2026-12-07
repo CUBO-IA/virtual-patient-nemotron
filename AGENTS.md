@@ -190,6 +190,7 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - `data/preguntas_ejemplo.json` es el banco de preguntas realistas (guía y los 8 casos), con `desarrollo` (para ajustar claves) y `reserva` (solo para medir, no copiar a las claves).
 - Medir: `.\.venv\Scripts\python.exe scripts\medir_deteccion.py`. Umbrales (también en `backend/tests/test_deteccion.py`): desarrollo ≥ 95 %, reserva ≥ 80 %, cruces falsos ≤ 5 % por entidad.
 - Al añadir o recortar claves: no incluir el diagnóstico ni sus alias, no usar palabras genéricas sueltas (`dolor`, `pecho`, `agua`…) si suben los cruces, y anotar en `CLAVES_RECORTADAS` (del test) las que se quiten.
+- **Diagnóstico del estudiante** (`evaluate._diagnostico_correcto`): se evalúa por cláusulas (coma, punto y coma, punto, salto de línea). Un alias precedido por una negación en sus 4 palabras anteriores («no creo que sea dengue», «descarto dengue») no cuenta, y una respuesta que nombra más de 2 diagnósticos distintos de `casos.json` no cuenta como acierto. Es una heurística: no entiende paráfrasis. La lista de verificación sigue siendo por palabras clave (un mensaje con todas las claves las cumple).
 
 
 ## 13b. Habla del paciente
@@ -220,7 +221,8 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - `POST /api/sessions/{id}/triaje` acepta `{prioridad, accion}` (409 con menos preguntas de las mínimas o si ya se envió, 422 valores inválidos). Devuelve prioridad/acción correctas y elegidas, signos y preguntas esenciales como **texto**, `puntaje`, `desglose`, `aprobado`, `alerta_seguridad`, `explicacion`. El reloj y los límites (8 preguntas, 180 s, 2 pistas) se aplican en el servidor.
 - Puntaje: prioridad 50 (exacta) / 25 (más urgente de lo necesario) / 0 (menos urgente); signos 30 (un caso sin signos activos, como el verde, los otorga completos); esenciales 10; rapidez 10; −5 por pista (máx. 2). Prioridad o acción menos urgente que la esperada → `alerta_seguridad` y `aprobado: false`. El modelo no decide nada de esto.
 - El prompt de urgencias **se añade** al del paciente (`prompts.system_paciente`); no aflojes las reglas de `AGENTS.md` §6. Medido con `qwen2.5:7b` (30 respuestas): 0 fugas de la enfermedad o la prioridad, 1 respuesta de 13 palabras; el acompañante casi nunca responde por el paciente.
-- Interfaz: `frontend/src/components/UrgenciasPanel.jsx` (cronómetro, chat, semáforo, acción, resultado).
+- Interfaz: `frontend/src/components/UrgenciasPanel.jsx` (cronómetro, chat, semáforo, acción, resultado). **No ofrece pistas**: ningún caso de `urgencias.json` tiene `pistas`, así que el botón no hacía nada; el servidor conserva el límite de 2 y el −5 por si se escriben pistas revisadas. Si las añades, vuelve a pasar `onPedirPista` al `Chat` y corrige el texto «−0,5 pts» del botón, que es el de consulta.
+- En una sesión de urgencias, `/finish` responde 404 (devolvería el diagnóstico y las señales de alarma antes del triaje) y `/explicar` responde 409. Hay pruebas en `test_urgencias.py`.
 - Aviso obligatorio en todas las pantallas: «Esto es una práctica con casos ficticios. En una emergencia real, llama a los servicios de emergencia de tu país.»
 - Estas decisiones clínicas son borradores generados y no deben presentarse como recomendación médica. La activación real requiere revisión profesional completa.
 

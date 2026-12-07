@@ -95,3 +95,78 @@ def test_evaluar_tres_escenarios(dummy_caso):
         assert len(res3["faltantes"]) == 2
         assert sum(b["cumplida"] for b in res3["banderas"]) == 1
         assert res3["puntaje"] == 65
+
+
+# ---------------------------------------------------------------- diagnóstico: negación y listas de diagnósticos
+
+def _caso_real(caso_id):
+    from app import assign
+
+    return assign.obtener_caso(caso_id)
+
+
+def test_diagnostico_negado_no_cuenta():
+    dengue = _caso_real("c_dengue_01")
+    assert _diagnostico_correcto(dengue, "dengue")
+    assert not _diagnostico_correcto(dengue, "no creo que sea dengue")
+    assert not _diagnostico_correcto(dengue, "descarto dengue")
+    # una negación de otra cosa no invalida el diagnóstico
+    assert _diagnostico_correcto(dengue, "no es gripe, es dengue")
+
+
+def test_lista_de_todos_los_diagnosticos_no_cuenta_como_acierto():
+    from app import assign
+
+    _, casos = assign._load()
+    todos = " ".join(c["diagnostico"] for c in casos)
+    for c in casos:
+        assert not _diagnostico_correcto(c, todos), c["id"]
+    # un diagnóstico, o dos como duda razonable, siguen valiendo
+    dengue = _caso_real("c_dengue_01")
+    assert _diagnostico_correcto(dengue, dengue["diagnostico"])
+    assert _diagnostico_correcto(dengue, f"{dengue['diagnostico']}, aunque podría ser neumonía")
+
+
+def test_cada_caso_acepta_su_propio_diagnostico_oficial():
+    from app import assign
+
+    _, casos = assign._load()
+    for c in casos:
+        assert _diagnostico_correcto(c, c["diagnostico"]), c["id"]
+
+
+# ---------------------------------------------------------------- pistas: redondeo; entradas inválidas
+
+def test_redondeo_escolar_y_descuento_de_pistas_exacto():
+    from app import niveles
+    from app.evaluate import _redondear
+
+    assert [_redondear(x) for x in (0.4, 0.5, 1.5, 2.5)] == [0, 1, 2, 3]  # round() de Python daría 0, 0, 2, 2
+
+    caso = _caso_real("c_dengue_01")
+    msgs = [{"role": "user", "content": "fiebre y dolor retroocular"}, {"role": "assistant", "content": "sí"}]
+
+    def evaluar_con(pistas):
+        s = Session(id=f"s{pistas}", caso=caso, persona={"nombre": "T", "edad": 25, "sexo": "M"},
+                    nivel=niveles.obtener_nivel(2), mensajes=list(msgs), pistas_usadas=pistas)
+        with patch("app.llm.chat_once", new_callable=AsyncMock) as m:
+            m.return_value = "Feedback"
+            return asyncio.run(evaluar(s, "Dengue"))
+
+    sin, una, dos = evaluar_con(0), evaluar_con(1), evaluar_con(2)
+    assert una["descuento_pistas"] == 0.5 and dos["descuento_pistas"] == 1
+    assert una["puntaje"] <= sin["puntaje"] and dos["puntaje"] < sin["puntaje"]
+    assert sin["puntaje"] - evaluar_con(5)["puntaje"] in (2, 3)  # 2,5 pts: nunca 2 «fijo» por redondeo al par
+
+
+def test_finish_rechaza_diagnostico_en_blanco_y_tts_texto_no_cadena():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    sid = client.post("/api/sessions", json={"nivel": 1}).json()["session_id"]
+    assert client.post(f"/api/sessions/{sid}/finish", json={"diagnostico_estudiante": "     "}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/tts", json={"texto": 123}).status_code == 422
+    from app import sessions
+
+    assert sessions.get(sid).finished is False  # el diagnóstico en blanco no gasta la consulta

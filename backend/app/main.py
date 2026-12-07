@@ -403,14 +403,17 @@ async def sintetizar_audio_get(session_id: str, texto: str = ""):
 
 @app.post("/api/sessions/{session_id}/tts")
 async def sintetizar_audio(session_id: str, body: dict):
-    return await _audio_paciente(session_id, body.get("texto", ""))
+    texto = body.get("texto", "")
+    if not isinstance(texto, str):
+        raise HTTPException(422, "El texto debe ser una cadena.")
+    return await _audio_paciente(session_id, texto)
 
 
 @app.post("/api/sessions/{session_id}/explicar")
 async def explicar_decision(session_id: str, body: ExplicarIn):
     """«¿Por qué?» de una decisión (prueba, medicamento, indicación, disposición). Solo tras /finish."""
     s = _get_session(session_id)
-    if not s.finished:
+    if not s.finished or s.modo == "urgencias":
         raise HTTPException(409, "Las explicaciones están disponibles al terminar la consulta.")
     if body.tipo not in explicar.TIPOS:
         raise HTTPException(422, "Tipo de decisión no válido.")
@@ -423,6 +426,9 @@ async def explicar_decision(session_id: str, body: ExplicarIn):
 @app.post("/api/sessions/{session_id}/finish")
 async def terminar(session_id: str, body: FinishIn):
     s = _get_session(session_id)
+    if s.modo == "urgencias":
+        # La evaluación completa revelaría el diagnóstico y las señales de alarma: en urgencias se usa /triaje.
+        raise HTTPException(404, "Esta sesión es de urgencias: usa el triaje para terminar.")
     if s.result:
         return s.result
     if s.busy:
