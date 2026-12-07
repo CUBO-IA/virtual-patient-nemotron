@@ -2701,3 +2701,38 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8
 @media (max-width: 560px) {
   .docente-barra { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* ==========================================================================
+   TAREAS Y EXÁMENES
+   ========================================================================== */
+.banner-tarea {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  background: var(--accent-subtle); border: 1.5px solid rgba(130, 117, 229, 0.4); border-radius: var(--radius-md);
+  padding: 12px 18px; margin-bottom: 14px;
+}
+.banner-tarea.examen { background: var(--warn-bg); border-color: var(--warn-border); }
+.banner-tarea.agotado { background: var(--mal-bg); border-color: var(--mal-border); }
+.banner-tarea p { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-muted); }
+.banner-tarea-reloj { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
+.banner-tarea-reloj.rojo { color: var(--mal); animation: none; }
+
+.tareas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tarea { background: rgba(21, 27, 53, 0.6); border: 1px solid var(--line-subtle); border-radius: var(--radius-md); padding: 14px 16px; }
+.tarea.examen { border-color: var(--warn-border); }
+.tarea-cabecera { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.tarea-detalle { margin-top: 8px; padding: 10px 12px; background: rgba(21, 27, 53, 0.5); border-radius: var(--radius-sm); font-size: 0.88rem; }
+.tarea-detalle p { margin: 4px 0; }
+.chip-ok { color: var(--ok); border-color: var(--ok-border); background: var(--ok-bg); }
+
+.tarea-form { max-width: 640px; }
+.tarea-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.tarea-opciones { border: 1px solid var(--line-subtle); border-radius: var(--radius-md); padding: 10px 14px; margin: 0 0 14px; display: grid; gap: 6px; }
+.tarea-opciones legend { color: var(--text-muted); font-weight: 600; font-size: 0.88rem; padding: 0 6px; }
+.tarea-opciones label { display: flex; gap: 8px; align-items: center; font-size: 0.92rem; }
+.tarea-form select, .cuenta-unirse input[type="datetime-local"], .tarea-form input[type="datetime-local"], .tarea-form input[type="number"] {
+  font-family: inherit; font-size: 0.95rem; padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1.5px solid var(--line); background: rgba(21, 27, 53, 0.8); color: var(--text); width: 100%;
+}
+.cuenta-unirse input[type="datetime-local"] { flex: 1 1 220px; width: auto; }
+.tarea-form label { display: block; }
+.tarea-opciones label, .cuenta-check { display: flex; }

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from . import assign, auth, config, db, urgencias
+from .plazos import resultado_oculto
 
 router = APIRouter(prefix="/api")
 
@@ -107,14 +108,21 @@ def mis_grupos(usuario: dict = Depends(auth.requerir_usuario)):
 def mis_consultas(usuario: dict = Depends(auth.requerir_usuario)):
     with db.conexion() as con:
         filas = con.execute(
-            "SELECT id, modo, caso_id, nivel, puntaje, aprobado, diagnostico_correcto, terminada_en FROM consultas "
-            "WHERE usuario_id = ? ORDER BY terminada_en DESC LIMIT 100",
+            "SELECT c.id, c.modo, c.caso_id, c.nivel, c.puntaje, c.aprobado, c.diagnostico_correcto, c.terminada_en, "
+            "c.asignacion_id, a.titulo AS tarea, a.abre_en, a.cierra_en, a.resultado_al_cierre FROM consultas c "
+            "LEFT JOIN asignaciones a ON a.id = c.asignacion_id WHERE c.usuario_id = ? ORDER BY c.terminada_en DESC LIMIT 100",
             (usuario["id"],),
         ).fetchall()
-    return {
-        "consultas": [
-            {**dict(f), "caso": nombre_de_caso(f["caso_id"]), "aprobado": bool(f["aprobado"]),
-             "diagnostico_correcto": None if f["diagnostico_correcto"] is None else bool(f["diagnostico_correcto"])}
-            for f in filas
-        ]
-    }
+    salida = []
+    for f in filas:
+        oculto = bool(f["asignacion_id"]) and f["tarea"] is not None and resultado_oculto(f)
+        salida.append({
+            "id": f["id"], "modo": f["modo"], "nivel": f["nivel"], "terminada_en": f["terminada_en"], "tarea": f["tarea"],
+            # Si el docente publica al cierre, ni el puntaje ni el nombre del caso (es el diagnóstico) salen antes.
+            "oculto": oculto,
+            "caso": f"Tarea: {f['tarea']}" if oculto else nombre_de_caso(f["caso_id"]),
+            "puntaje": None if oculto else f["puntaje"],
+            "aprobado": None if oculto else bool(f["aprobado"]),
+            "diagnostico_correcto": None if (oculto or f["diagnostico_correcto"] is None) else bool(f["diagnostico_correcto"]),
+        })
+    return {"consultas": salida}

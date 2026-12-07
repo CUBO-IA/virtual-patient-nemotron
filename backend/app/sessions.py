@@ -50,6 +50,10 @@ class Session:
     triaje: dict | None = None
     signos_tomados: bool = False  # ¿el estudiante tomó los signos vitales? (informativo, no puntúa)
     usuario_id: str | None = None  # cuenta que la inició (None: invitado o cuentas apagadas)
+    asignacion_id: str | None = None  # tarea o examen del docente a la que pertenece
+    examen: bool = False  # sin pistas ni guía; «¿Por qué?» solo al cierre
+    limite_seg: int | None = None  # tiempo para entrevistar (el servidor lo hace cumplir)
+    resultado_diferido: bool = False  # el estudiante no ve su resultado hasta que cierre el plazo
     creada_en: float = field(default_factory=time.time)
 
     @property
@@ -103,6 +107,10 @@ def guardar(s: Session) -> bool:
         "triaje": s.triaje,
         "signos_tomados": s.signos_tomados,
         "usuario_id": s.usuario_id,
+        "asignacion_id": s.asignacion_id,
+        "examen": s.examen,
+        "limite_seg": s.limite_seg,
+        "resultado_diferido": s.resultado_diferido,
         "creada_en": s.creada_en,
         "guardado": time.time(),
     }
@@ -166,6 +174,10 @@ def _cargar(session_id: str) -> Session | None:
             triaje=d.get("triaje"),
             signos_tomados=bool(d.get("signos_tomados", False)),
             usuario_id=d.get("usuario_id"),
+            asignacion_id=d.get("asignacion_id"),
+            examen=bool(d.get("examen", False)),
+            limite_seg=d.get("limite_seg"),
+            resultado_diferido=bool(d.get("resultado_diferido", False)),
             creada_en=float(d.get("creada_en", d.get("guardado", time.time()))),
         )
     except (OSError, ValueError, KeyError, TypeError) as e:
@@ -229,7 +241,9 @@ def _hacer_espacio():
         _store.pop(next(iter(_store)))  # descarta de memoria la más antigua (sigue en disco)
 
 
-def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "consulta", usuario_id: str | None = None) -> Session:
+def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "consulta", usuario_id: str | None = None,
+           id: str | None = None, asignacion_id: str | None = None, examen: bool = False, limite_seg: int | None = None,
+           resultado_diferido: bool = False) -> Session:
     _hacer_espacio()
 
     cfg_nivel = nivel or {}
@@ -237,7 +251,7 @@ def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "co
     modulos = seguimiento.calcular_modulos_activos(cfg_nivel, caso)
 
     s = Session(
-        id=uuid.uuid4().hex,
+        id=id or uuid.uuid4().hex,
         caso=caso,
         persona=persona,
         nivel=cfg_nivel,
@@ -245,6 +259,10 @@ def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "co
         modo=modo,
         iniciada_en=time.time() if modo == "urgencias" else None,
         usuario_id=usuario_id,
+        asignacion_id=asignacion_id,
+        examen=examen,
+        limite_seg=limite_seg,
+        resultado_diferido=resultado_diferido,
     )
     _store[s.id] = s
     guardar(s)

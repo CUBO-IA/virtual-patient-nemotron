@@ -11,7 +11,7 @@ import uuid
 
 from . import config
 
-VERSION_ESQUEMA = 1
+VERSION_ESQUEMA = 2
 
 _ESQUEMA_V1 = """
 CREATE TABLE usuarios (
@@ -73,6 +73,37 @@ CREATE INDEX idx_miembros_usuario ON miembros(usuario_id);
 CREATE INDEX idx_accesos_usuario ON accesos(usuario_id);
 """
 
+_ESQUEMA_V2 = """
+CREATE TABLE asignaciones (
+    id TEXT PRIMARY KEY,
+    grupo_id TEXT NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    titulo TEXT NOT NULL,
+    caso_id TEXT,
+    nivel INTEGER NOT NULL CHECK (nivel IN (1, 2, 3)),
+    modo TEXT NOT NULL CHECK (modo IN ('practica', 'examen')),
+    abre_en REAL,
+    cierra_en REAL,
+    intentos_max INTEGER NOT NULL DEFAULT 1,
+    tiempo_limite_min INTEGER,
+    resultado_al_cierre INTEGER NOT NULL DEFAULT 0,
+    creada_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+    creada_en REAL NOT NULL
+);
+CREATE TABLE intentos (
+    sesion_id TEXT PRIMARY KEY,
+    asignacion_id TEXT NOT NULL REFERENCES asignaciones(id) ON DELETE CASCADE,
+    usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    iniciado_en REAL NOT NULL,
+    terminado_en REAL
+);
+CREATE INDEX idx_intentos_asignacion ON intentos(asignacion_id, usuario_id);
+CREATE INDEX idx_asignaciones_grupo ON asignaciones(grupo_id);
+ALTER TABLE consultas ADD COLUMN asignacion_id TEXT REFERENCES asignaciones(id) ON DELETE SET NULL;
+"""
+
+# Pasos de migración en orden: el paso N lleva el esquema de la versión N-1 a la N.
+_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2]
+
 
 def ahora() -> float:
     return time.time()
@@ -84,14 +115,17 @@ def nuevo_id() -> str:
 
 def _migrar(con: sqlite3.Connection) -> None:
     version = con.execute("PRAGMA user_version").fetchone()[0]
-    if version < 1:
+    for numero, script in enumerate(_MIGRACIONES, start=1):
+        if version >= numero:
+            continue
         try:
-            con.executescript("BEGIN;" + _ESQUEMA_V1 + f"PRAGMA user_version = {VERSION_ESQUEMA};COMMIT;")
+            con.executescript(f"BEGIN;{script}PRAGMA user_version = {numero};COMMIT;")
         except sqlite3.OperationalError:
-            # Otra petición creó el esquema a la vez: si ya existe, no hay nada que hacer.
+            # Otra petición hizo este paso a la vez: si ya está hecho, no hay nada que hacer.
             con.rollback()
-            if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+            if con.execute("PRAGMA user_version").fetchone()[0] < numero:
                 raise
+        version = numero
 
 
 @contextlib.contextmanager

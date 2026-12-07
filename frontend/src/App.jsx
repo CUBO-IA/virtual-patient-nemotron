@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   crearSesion,
   esSesionPerdida,
@@ -13,6 +13,8 @@ import {
   tomarSignos,
   obtenerYo,
   cerrarSesionCuenta,
+  misTareas,
+  estadoPruebas,
 } from './api.js'
 import Chat from './components/Chat.jsx'
 import PatientCard from './components/PatientCard.jsx'
@@ -24,6 +26,8 @@ import UrgenciasPanel from './components/UrgenciasPanel.jsx'
 import Acceso from './components/Acceso.jsx'
 import MiCuenta from './components/MiCuenta.jsx'
 import PanelDocente from './components/PanelDocente.jsx'
+import BannerTarea from './components/BannerTarea.jsx'
+import Entrega from './components/Entrega.jsx'
 import Intro from './intro/Intro.jsx'
 import PruebasPanel from './components/PruebasPanel.jsx'
 import PlanForm, { PLAN_VACIO, planParaEnviar, validarPlan } from './components/PlanForm.jsx'
@@ -36,7 +40,7 @@ import {
 
 const CLAVE_INTRO = 'pv_intro_vista'
 // Pantallas que no son una consulta (aunque haya una sesión guardada en memoria)
-const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente']
+const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente', 'entregado']
 
 /** La introducción se muestra al abrir la app (una vez por sesión del navegador). ?intro=1 la fuerza y ?intro=0 la omite. */
 function debeMostrarIntro() {
@@ -66,6 +70,10 @@ export default function App() {
   // Cuentas (AGENTS.md §23): «off» = anónimo como siempre; «opcional» y «obligatoria» muestran el acceso
   const [cuentas, setCuentas] = useState('off')
   const [usuario, setUsuario] = useState(null)
+  // Tareas y exámenes del docente (AGENTS.md §24)
+  const [tareasPendientes, setTareasPendientes] = useState(0)
+  const [tiempoAgotado, setTiempoAgotado] = useState(false)
+  const [entrega, setEntrega] = useState(null)
   const [verPaciente, setVerPaciente] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [cargando, setCargando] = useState(false)
@@ -143,6 +151,15 @@ export default function App() {
       })
   }, [])
 
+  useEffect(() => {
+    if (!usuario || usuario.rol !== 'estudiante' || (fase !== 'inicio' && fase !== 'cuenta')) return
+    misTareas()
+      .then(({ tareas }) => setTareasPendientes(tareas.filter((t) => t.puede_empezar && !t.entregada).length))
+      .catch(() => setTareasPendientes(0))
+  }, [usuario, fase])
+
+  const marcarTiempoAgotado = useCallback(() => setTiempoAgotado(true), [])
+
   /** Consulta /api/health. Se usa al abrir la app y en «Reintentar conexión» del modo vista previa. */
   function comprobarHealth() {
     setHealthWarning('')
@@ -179,13 +196,14 @@ export default function App() {
     setModoDemo(val)
   }
 
-  async function iniciarConsulta(nivelId = null, casoId = null, modo = 'consulta') {
+  async function iniciarConsulta(nivelId = null, casoId = null, modo = 'consulta', asignacionId = null) {
     const nivelTarget = nivelId || nivelSeleccionado || 1
     setCargando(true)
     setError('')
     try {
-      const opciones = { nivel: nivelTarget, modo }
-      if (casoId) opciones.caso_id = casoId
+      // Una tarea o examen lo decide todo el servidor (caso, nivel y reglas): el cliente solo dice cuál.
+      const opciones = asignacionId ? { asignacion_id: asignacionId } : { nivel: nivelTarget, modo }
+      if (casoId && !asignacionId) opciones.caso_id = casoId
 
       const s = await crearSesion(opciones)
       sesionActual.current = s.session_id
@@ -197,8 +215,10 @@ export default function App() {
               { role: 'user', content: 'Buenas tardes, ¿qué le trae por aquí?', ejemplo: true },
               { role: 'assistant', content: s.motivo_consulta, ejemplo: true },
             ]
-          : [],
+          : s.mensajes || [], // al retomar una tarea, la conversación sigue donde iba
       )
+      setTiempoAgotado(false)
+      setEntrega(null)
       setVerPaciente(false)
       setDiagnostico('')
       setDiferencial1('')
@@ -230,6 +250,11 @@ export default function App() {
             }
           : null,
       )
+      if (s.reanudada) {
+        // Retomó una consulta: se recuperan lo que ya había pedido
+        if (s.signos_tomados) tomarSignos(s.session_id).then((v) => sesionActual.current === s.session_id && setSignos(v)).catch(() => {})
+        if (cfgPruebas) estadoPruebas(s.session_id).then((p) => sesionActual.current === s.session_id && setPruebasEstado(p)).catch(() => {})
+      }
       if (cfgPruebas && !catalogoPruebas) {
         obtenerCatalogoPruebas().then(setCatalogoPruebas).catch((e) => setError(e.message))
       }
@@ -449,11 +474,17 @@ export default function App() {
         difs,
         necesitaPlan ? planParaEnviar(plan) : null,
       )
+      if (res.enviado) {
+        // El docente publica los resultados al cierre: aquí no hay nada que mostrar todavía
+        setEntrega(res)
+        setFase('entregado')
+        return
+      }
       setResultado(res)
 
-      // Guardar consulta en progreso local
+      // Guardar consulta en progreso local (las tareas del docente no cuentan para «Mi progreso»)
       const d = res.desglose || {}
-      registrarConsulta({
+      if (!sesion?.asignacion) registrarConsulta({
         nivel: res.nivel?.id || sesion?.nivel?.id || 1,
         caso_id: res.caso_id,
         diagnostico_real: res.diagnostico_real,
@@ -619,6 +650,13 @@ export default function App() {
         {healthWarning && !sinLLM && <div className="error" role="alert">{healthWarning}</div>}
         {error && <div className="error" role="alert">{error}</div>}
 
+        {fase === 'inicio' && tareasPendientes > 0 && (
+          <div className="info-banner" role="status">
+            <i className="bi bi-journal-text" /> Tienes {tareasPendientes} tarea{tareasPendientes === 1 ? '' : 's'} pendiente{tareasPendientes === 1 ? '' : 's'}.{' '}
+            <button type="button" className="btn btn-mini" onClick={() => setFase('cuenta')}>Ver mis tareas</button>
+          </div>
+        )}
+
         {/* Pantalla 1: Selector de niveles (§6.2) */}
         {fase === 'inicio' && healthInfo?.urgencias && (
           <div className="urgencias-inicio">
@@ -663,9 +701,11 @@ export default function App() {
               setFase(cuentas === 'obligatoria' ? 'acceso' : 'inicio')
             }}
             onIrDocente={() => setFase('docente')}
+            onEmpezarTarea={(t) => iniciarConsulta(null, null, 'consulta', t.id)}
           />
         )}
         {fase === 'docente' && usuario && usuario.rol !== 'estudiante' && <PanelDocente usuario={usuario} />}
+        {fase === 'entregado' && entrega && <Entrega entrega={entrega} onVerTareas={() => setFase('cuenta')} onInicio={() => setFase('inicio')} />}
 
         {/* Pantallas de consulta activa */}
         {sesion && !FASES_SIN_CONSULTA.includes(fase) && (
@@ -732,6 +772,8 @@ export default function App() {
                     </div>
                   )}
 
+                  {sesion.asignacion && <BannerTarea key={sesion.session_id} asignacion={sesion.asignacion} onAgotado={marcarTiempoAgotado} />}
+
                   {/* El chat se mantiene montado (solo oculto) para no perder el audio ni el desplazamiento */}
                   <div hidden={tabConsulta !== 'entrevista'}>
                     <Chat
@@ -740,6 +782,7 @@ export default function App() {
                       enviando={enviando}
                       onSend={enviar}
                       sinEnvio={vistaPrevia}
+                      mensajeBloqueo={tiempoAgotado ? 'Se acabó el tiempo: pulsa «Terminar y diagnosticar».' : null}
                       nombre={sesion.paciente.nombre}
                       nivel={sesion.nivel}
                       guiaCubierta={guiaCubierta}
@@ -890,6 +933,7 @@ export default function App() {
                   onNuevoMismoNivel={() => iniciarConsulta(sesion.nivel?.id)}
                   onCambiarNivel={() => setFase('inicio')}
                   onVerProgreso={() => setFase('progreso')}
+                  sinPorQue={Boolean(sesion?.asignacion?.examen)}
                 />
               )}
             </section>

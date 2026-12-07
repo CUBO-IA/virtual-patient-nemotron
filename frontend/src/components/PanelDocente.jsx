@@ -11,6 +11,7 @@ import {
   verGrupo,
 } from '../api.js'
 import { formatoFecha } from './MiCuenta.jsx'
+import Tareas from './Tareas.jsx'
 
 async function copiar(texto, avisar) {
   try {
@@ -217,7 +218,7 @@ function DetalleGrupo({ id, onVolver }) {
       {aviso && <div className="info-banner" role="status">{aviso}</div>}
 
       <div className="tabs-consulta" role="tablist" aria-label="Secciones del grupo">
-        {[['resumen', 'Resumen'], ['estudiantes', `Estudiantes (${estudiantes.length})`], ['resultados', 'Resultados']].map(([k, t]) => (
+        {[['resumen', 'Resumen'], ['estudiantes', `Estudiantes (${estudiantes.length})`], ['tareas', 'Tareas'], ['resultados', 'Resultados']].map(([k, t]) => (
           <button key={k} type="button" role="tab" aria-selected={pestana === k} className={`tab ${pestana === k ? 'activa' : ''}`} onClick={() => setPestana(k)}>
             {t}
           </button>
@@ -289,6 +290,8 @@ function DetalleGrupo({ id, onVolver }) {
         )
       )}
 
+      {pestana === 'tareas' && <Tareas grupoId={id} />}
+
       {pestana === 'resultados' && (
         resultados === null ? <p className="cuenta-ayuda">Cargando…</p>
         : resultados.length === 0 ? <p className="cuenta-ayuda">Aún no hay consultas terminadas en este grupo.</p>
@@ -324,7 +327,7 @@ function FilaResultado({ r, abierto, onAlternar }) {
       <tr>
         <td>{formatoFecha(r.terminada_en)}</td>
         <td>{r.estudiante}</td>
-        <td>{r.caso}</td>
+        <td>{r.caso}{r.tarea && <small className="cuenta-ayuda"> · {r.tarea}</small>}</td>
         <td>{r.modo === 'urgencias' ? 'Urgencias' : `Nivel ${r.nivel}`}</td>
         <td><strong>{r.puntaje}</strong>{r.alertas_seguridad.length > 0 && <span className="chip" title={r.alertas_seguridad.join(' ')}> alerta</span>}</td>
         <td>{r.diagnostico_correcto === null ? SIN_DATO : r.diagnostico_correcto ? <i className="bi bi-check-lg ok" aria-label="Correcto" /> : <i className="bi bi-x-lg mal" aria-label="Incorrecto" />}</td>

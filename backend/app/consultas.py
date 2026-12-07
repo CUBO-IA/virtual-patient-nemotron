@@ -12,8 +12,9 @@ from . import db
 log = logging.getLogger(__name__)
 
 
-def _detalle_consulta(res: dict, dx_estudiante: str | None) -> dict:
+def _detalle_consulta(res: dict, dx_estudiante: str | None, tiempo_agotado: bool = False) -> dict:
     return {
+        "tiempo_agotado": tiempo_agotado,
         "diagnostico_estudiante": dx_estudiante,
         "diagnostico_real": res.get("diagnostico_real"),
         "cumplidos": res.get("cumplidos", []),
@@ -43,23 +44,27 @@ def registrar(s, resultado: dict, dx_estudiante: str | None = None) -> bool:
         return False
     urg = s.modo == "urgencias"
     ahora = db.ahora()
+    duracion = max(0, int(ahora - s.creada_en))
+    agotado = bool(getattr(s, "limite_seg", None) and duracion > s.limite_seg)
     try:
         with db.conexion() as con:
             con.execute(
                 "INSERT OR REPLACE INTO consultas (id, usuario_id, modo, caso_id, nivel, puntaje, aprobado, "
-                "diagnostico_correcto, preguntas, pistas, signos_tomados, duracion_seg, detalle, creada_en, terminada_en) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "diagnostico_correcto, preguntas, pistas, signos_tomados, duracion_seg, detalle, creada_en, terminada_en, "
+                "asignacion_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     s.id, s.usuario_id, s.modo, s.caso.get("id", ""),
                     None if urg else (s.nivel or {}).get("id"),
                     int(resultado.get("puntaje", 0)), int(bool(resultado.get("aprobado"))),
                     None if urg else int(bool(resultado.get("diagnostico_correcto"))),
                     s.preguntas_usadas, int(s.pistas_usadas), int(bool(s.signos_tomados)),
-                    max(0, int(ahora - s.creada_en)),
-                    json.dumps(_detalle_triaje(resultado) if urg else _detalle_consulta(resultado, dx_estudiante), ensure_ascii=False),
-                    s.creada_en, ahora,
+                    duracion,
+                    json.dumps(_detalle_triaje(resultado) if urg else _detalle_consulta(resultado, dx_estudiante, agotado), ensure_ascii=False),
+                    s.creada_en, ahora, getattr(s, "asignacion_id", None),
                 ),
             )
+            if getattr(s, "asignacion_id", None):
+                con.execute("UPDATE intentos SET terminado_en = ? WHERE sesion_id = ?", (ahora, s.id))
         return True
     except (sqlite3.Error, OSError, TypeError, ValueError) as e:
         log.warning("No se pudo guardar el resultado de la consulta %s: %s", s.id, e)

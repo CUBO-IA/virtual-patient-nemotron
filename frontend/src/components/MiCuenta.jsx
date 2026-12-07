@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { borrarMiCuenta, misConsultas, misGrupos, unirseAGrupo } from '../api.js'
+import MisTareas from './MisTareas.jsx'
 
 const ROLES = { estudiante: 'Estudiante', docente: 'Docente', admin: 'Administrador' }
 
@@ -7,7 +8,7 @@ export const formatoFecha = (ts) =>
   ts ? new Date(ts * 1000).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
 /** Perfil de la persona con sesión: sus grupos, su historial y el borrado de su cuenta. */
-export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente }) {
+export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente, onEmpezarTarea }) {
   const esEstudiante = usuario.rol === 'estudiante'
   const [grupos, setGrupos] = useState([])
   const [consultas, setConsultas] = useState([])
@@ -99,6 +100,8 @@ export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente }) {
             </div>
           </form>
 
+          <MisTareas onEmpezar={onEmpezarTarea} />
+
           <h3>Mis últimas consultas</h3>
           {consultas.length === 0 ? (
             <p className="cuenta-ayuda">Aún no hay consultas terminadas con esta cuenta.</p>
@@ -114,7 +117,7 @@ export default function MiCuenta({ usuario, onSalir, onBorrada, onIrDocente }) {
                       <td>{formatoFecha(c.terminada_en)}</td>
                       <td>{c.caso}</td>
                       <td>{c.modo === 'urgencias' ? 'Urgencias' : `Nivel ${c.nivel}`}</td>
-                      <td><strong>{c.puntaje}</strong> / 100</td>
+                      <td>{c.oculto ? <span className="cuenta-ayuda">Se publica al cerrar el plazo</span> : <><strong>{c.puntaje}</strong> / 100</>}</td>
                     </tr>
                   ))}
                 </tbody>

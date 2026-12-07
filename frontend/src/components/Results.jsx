@@ -9,7 +9,9 @@ export default function Results({
   onNuevoMismoNivel,
   onCambiarNivel,
   onVerProgreso,
+  sinPorQue = false, // un examen abierto no publica las explicaciones
 }) {
+  const Por = sinPorQue ? () => null : PorQue
   const aprobado = r.aprobado ?? (r.puntaje >= 70)
   const desglose = r.desglose || {}
 
@@ -199,7 +201,7 @@ export default function Results({
                   <span className="chip">
                     {p.pertinencia === 'esencial' ? 'Esencial' : p.pertinencia === 'util' ? 'Útil' : 'Sin indicación'}
                   </span>
-                  <PorQue sessionId={sessionId} tipo="prueba" id={p.id} />
+                  <Por sessionId={sessionId} tipo="prueba" id={p.id} />
                 </li>
               ))}
             </ul>
@@ -211,7 +213,7 @@ export default function Results({
                 {r.pruebas.esenciales_faltantes.map((n, i) => (
                   <li key={n}>
                     {n}
-                    <PorQue sessionId={sessionId} tipo="prueba" id={r.pruebas.esenciales_faltantes_ids?.[i]} />
+                    <Por sessionId={sessionId} tipo="prueba" id={r.pruebas.esenciales_faltantes_ids?.[i]} />
                   </li>
                 ))}
               </ul>
@@ -236,7 +238,7 @@ export default function Results({
                 )}{' '}
                 {m.nombre} <span className="chip">{m.veredicto}</span>
                 {m.nota && <span className="nota-inline"> — {m.nota}</span>}
-                <PorQue sessionId={sessionId} tipo="medicamento" id={m.id} />
+                <Por sessionId={sessionId} tipo="medicamento" id={m.id} />
               </li>
             ))}
           </ul>
@@ -247,7 +249,7 @@ export default function Results({
                 {r.plan.medicamentos_faltantes.map((n, i) => (
                   <li key={n}>
                     {n}
-                    <PorQue sessionId={sessionId} tipo="medicamento" id={r.plan.medicamentos_faltantes_ids?.[i]} />
+                    <Por sessionId={sessionId} tipo="medicamento" id={r.plan.medicamentos_faltantes_ids?.[i]} />
                   </li>
                 ))}
               </ul>
@@ -256,7 +258,7 @@ export default function Results({
           <p>
             <strong>Disposición:</strong> {r.plan.disposicion.texto}{' '}
             <span className={`chip veredicto-${r.plan.disposicion.veredicto}`}>{r.plan.disposicion.veredicto}</span>
-            <PorQue sessionId={sessionId} tipo="disposicion" id={r.plan.disposicion.elegida} />
+            <Por sessionId={sessionId} tipo="disposicion" id={r.plan.disposicion.elegida} />
           </p>
           {r.plan.indicaciones.faltantes.length > 0 && (
             <div className="mal-texto">
@@ -265,7 +267,7 @@ export default function Results({
                 {r.plan.indicaciones.faltantes.map((n, i) => (
                   <li key={n}>
                     {n}
-                    <PorQue sessionId={sessionId} tipo="indicacion" id={r.plan.indicaciones.faltantes_ids?.[i]} />
+                    <Por sessionId={sessionId} tipo="indicacion" id={r.plan.indicaciones.faltantes_ids?.[i]} />
                   </li>
                 ))}
               </ul>

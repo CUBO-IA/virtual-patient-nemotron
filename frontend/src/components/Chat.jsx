@@ -23,6 +23,7 @@ export default function Chat({
   onVozEstado,
   onEscuchando,
   sinEnvio = false, // vista previa: sin modelo de lenguaje no se envían mensajes
+  mensajeBloqueo = null, // p. ej. «Se acabó el tiempo»: el chat se cierra y se muestra este texto
 }) {
   const [texto, setTexto] = useState('')
   const [provisional, setProvisional] = useState('')
@@ -174,7 +175,7 @@ export default function Chat({
   function enviar(e) {
     e.preventDefault()
     const t = (texto || provisional).trim()
-    if (!t || enviando || limiteAlcanzado || sinEnvio) return
+    if (!t || enviando || limiteAlcanzado || sinEnvio || mensajeBloqueo) return
     desbloquearAudioNavegador()
     if (dictado.escuchando) dictado.detener()
     setTexto('')
@@ -327,7 +328,9 @@ export default function Chat({
               setProvisional('')
             }}
             placeholder={
-              sinEnvio
+              mensajeBloqueo
+                ? mensajeBloqueo
+                : sinEnvio
                 ? 'Vista previa: el paciente no responde sin el modelo de lenguaje'
                 : dictado.escuchando
                 ? 'Escuchando tu voz… habla claro al micrófono'
@@ -336,12 +339,12 @@ export default function Chat({
                 : 'Escribe tu pregunta o usa el micrófono…'
             }
             maxLength={1000}
-            disabled={enviando || limiteAlcanzado || sinEnvio}
+            disabled={enviando || limiteAlcanzado || sinEnvio || Boolean(mensajeBloqueo)}
             className={provisional ? 'texto-provisional' : ''}
             autoFocus
           />
 
-          {dictado.soportado && !sinEnvio && (
+          {dictado.soportado && !sinEnvio && !mensajeBloqueo && (
             <button
               type="button"
               className={`btn btn-mic ${dictado.escuchando ? 'grabando' : ''}`}
@@ -384,7 +387,7 @@ export default function Chat({
               <i className="bi bi-lightbulb" /> {cargandoPista ? 'Pidiendo…' : textoBotonPista}
             </button>
           )}
-          <button className="btn primary" disabled={enviando || !(texto || provisional).trim() || limiteAlcanzado || sinEnvio}>
+          <button className="btn primary" disabled={enviando || !(texto || provisional).trim() || limiteAlcanzado || sinEnvio || Boolean(mensajeBloqueo)}>
             Enviar
           </button>
         </form>
