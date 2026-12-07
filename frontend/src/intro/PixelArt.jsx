@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 
 /**
  * Dibuja un sprite descrito como texto: cada carácter es un píxel y la paleta dice de qué color.

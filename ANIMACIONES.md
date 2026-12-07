@@ -143,7 +143,7 @@ Con `prefers-reduced-motion` las animaciones CSS se desactivan (§11).
 
 ## 6. Pasos 2 y 3: boca y sincronía con la voz
 
-> **Estado: aplicado de otra forma.** La boca ya se mueve, pero con la sincronía por Web Audio descrita en §5, no con el hook `useBoca` (que sigue en `frontend/src/hooks/useBoca.js` sin usarse y puede borrarse). Esta sección queda como referencia.
+> **Estado: aplicado de otra forma.** La boca ya se mueve, pero con la sincronía por Web Audio descrita en §5, no con el hook `useBoca` (que se eliminó por no usarse). Esta sección queda como referencia del enfoque descartado.
 
 **Boca (paso 2).** Un hook alterna `neutral` y `habla` mientras el estado es `hablando`:
 

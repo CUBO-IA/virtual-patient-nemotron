@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Escena from './Escena.jsx'
 import Diapositivas from './Diapositivas.jsx'
 import { crearMusica } from './musica.js'

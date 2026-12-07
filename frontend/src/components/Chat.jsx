@@ -320,6 +320,7 @@ export default function Chat({
 
         <form className="entrada" onSubmit={enviar}>
           <input
+            aria-label="Tu pregunta al paciente"
             value={texto || provisional}
             onChange={(e) => {
               setTexto(e.target.value)

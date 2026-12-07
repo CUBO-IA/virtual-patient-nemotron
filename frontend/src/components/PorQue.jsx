@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { explicarDecision } from '../api.js'
 
 /** Botón «¿Por qué?»: pide al backend la explicación de una decisión y la muestra debajo. */

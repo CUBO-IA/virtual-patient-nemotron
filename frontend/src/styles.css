@@ -110,15 +110,16 @@ i.bi {
 .app {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px 96px; /* el botón flotante de música no debe tapar el último contenido */
 }
 
 /* Barra superior / Header flotante */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 12px 24px;
   background: rgba(26, 35, 70, 0.72);
   backdrop-filter: blur(18px);
@@ -193,8 +194,26 @@ i.bi {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+/* Pantallas estrechas: el encabezado deja de ser una píldora de una sola línea y sus acciones ocupan todo el ancho. */
+@media (max-width: 760px) {
+  .topbar {
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .brand {
+    flex-wrap: wrap;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 /* Disclaimer / Barra de seguridad clínica */

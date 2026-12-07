@@ -1,4 +1,3 @@
-import React from 'react'
 import PorQue from './PorQue.jsx'
 
 export default function Results({

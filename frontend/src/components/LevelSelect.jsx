@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   estaNivelDesbloqueado,
   obtenerEstadisticasNivel,
@@ -28,6 +28,20 @@ export default function LevelSelect({
       setPuntoDebilInfo('Aún no tienes suficiente historial en este nivel para identificar tu punto débil.')
       setTimeout(() => setPuntoDebilInfo(null), 4000)
     }
+  }
+
+  // Patrón de grupo de radios: una sola tarjeta entra en el orden de Tab y las flechas mueven la selección.
+  const desbloqueados = niveles.filter((n) => estaNivelDesbloqueado(n.id, configDesbloqueo).desbloqueado).map((n) => n.id)
+  const conFoco = desbloqueados.includes(nivelSeleccionado) ? nivelSeleccionado : desbloqueados[0]
+
+  function moverConFlechas(e, idActual) {
+    const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!paso || desbloqueados.length === 0) return
+    e.preventDefault()
+    const i = Math.max(0, desbloqueados.indexOf(idActual))
+    const destino = desbloqueados[(i + paso + desbloqueados.length) % desbloqueados.length]
+    onSelectNivel(destino)
+    document.getElementById(`nivel-card-${destino}`)?.focus()
   }
 
   const nivelActualObj = niveles.find((n) => n.id === nivelSeleccionado) || niveles[0]
@@ -67,18 +81,23 @@ export default function LevelSelect({
           return (
             <div
               key={n.id}
+              id={`nivel-card-${n.id}`}
               role="radio"
               aria-checked={seleccionado}
               aria-disabled={bloqueado}
-              tabIndex={bloqueado ? -1 : 0}
+              aria-label={`Nivel ${n.id}, ${n.nombre}${bloqueado ? ' (bloqueado)' : ''}`}
+              tabIndex={n.id === conFoco ? 0 : -1}
               className={`level-card level-${n.id} ${seleccionado ? 'selected' : ''} ${bloqueado ? 'locked' : ''}`}
               onClick={() => {
                 if (!bloqueado) onSelectNivel(n.id)
               }}
               onKeyDown={(e) => {
-                if (!bloqueado && (e.key === 'Enter' || e.key === ' ')) {
+                if (bloqueado) return
+                if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
                   onSelectNivel(n.id)
+                } else {
+                  moverConFlechas(e, n.id)
                 }
               }}
             >
