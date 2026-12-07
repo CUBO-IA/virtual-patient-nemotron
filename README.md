@@ -202,7 +202,17 @@ COOKIE_SECURE=true                 # solo si sirves la app por HTTPS
 
 - **Privacidad:** el docente ve resultados (puntaje, preguntas omitidas, el diagnóstico que escribieron), no las conversaciones. El estudiante puede borrar su cuenta y todos sus resultados.
 - Los datos van a SQLite (`.datos/app.db`, o `DB_PATH`); haz copia de ese archivo si lo usas en serio. Las contraseñas se guardan con scrypt.
-- Aún no incluye: asignaciones y modo examen, inicio de sesión institucional (SSO/LTI) ni recuperación de contraseña.
+- Aún no incluye: inicio de sesión institucional (SSO/LTI) ni recuperación de contraseña.
+
+### Tareas y exámenes
+
+En la pestaña **Tareas** del panel docente creas una asignación para un grupo: un caso (el que elijas o uno al azar), el nivel, una ventana de apertura y cierre, el número de intentos y, si quieres, un límite de tiempo.
+
+- **Práctica:** como una consulta normal, con pistas y guía de anamnesis.
+- **Examen:** sin pistas ni guía, sin «¿Por qué?» hasta que cierre el plazo y con el cronómetro aplicado en el servidor (pasado el límite ya no se puede preguntar; el diagnóstico y el plan sí se pueden entregar, marcados «fuera de tiempo»).
+- **Resultado diferido:** con «mostrar al cierre», el estudiante solo ve «Entregado» y recibe su puntaje cuando vence el plazo o cuando el docente pulsa **Cerrar plazo ahora**.
+- Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Las urgencias no se pueden asignar todavía.
+- El docente puede exportar el CSV de la tarea; los estudiantes ven sus pendientes en **Mis tareas**.
 
 ## Módulos clínicos: pruebas, plan y control
 

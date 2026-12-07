@@ -186,3 +186,17 @@ export const archivarGrupo = (id, archivar) => json(`/api/docente/grupos/${id}/a
 export const quitarEstudiante = (grupoId, estudianteId) => json(`/api/docente/grupos/${grupoId}/estudiantes/${estudianteId}`, 'DELETE')
 export const urlCsvGrupo = (id) => `/api/docente/grupos/${id}/resultados.csv`
 export const crearInvitacion = (rol = 'docente', dias = 7) => json('/api/admin/invitaciones', 'POST', { rol, dias })
+
+// ---------------------------------------------------------------- tareas y exámenes
+export const misTareas = () => json('/api/mis-tareas')
+export const miConsulta = (id) => json(`/api/mis-consultas/${id}`)
+export const estadoPruebas = (sessionId) => json(`/api/sessions/${sessionId}/pruebas`)
+
+export const casosDisponibles = () => json('/api/docente/casos')
+export const listarAsignaciones = (grupoId) => json(`/api/docente/grupos/${grupoId}/asignaciones`)
+export const crearAsignacion = (grupoId, datos) => json(`/api/docente/grupos/${grupoId}/asignaciones`, 'POST', datos)
+export const verAsignacion = (id) => json(`/api/docente/asignaciones/${id}`)
+export const cambiarAsignacion = (id, cambios) => json(`/api/docente/asignaciones/${id}`, 'PATCH', cambios)
+export const cerrarAsignacion = (id) => json(`/api/docente/asignaciones/${id}/cerrar`, 'POST')
+export const borrarAsignacion = (id) => json(`/api/docente/asignaciones/${id}`, 'DELETE')
+export const urlCsvAsignacion = (id) => `/api/docente/asignaciones/${id}/resultados.csv`

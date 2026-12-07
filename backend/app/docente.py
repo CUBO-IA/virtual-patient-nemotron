@@ -56,9 +56,10 @@ def _fecha(ts: float | None) -> str:
 
 def _filas_resultados(con, grupo_id: str, limite: int = MAX_FILAS):
     return con.execute(
-        "SELECT c.*, u.nombre AS estudiante, u.email AS correo FROM consultas c "
+        "SELECT c.*, u.nombre AS estudiante, u.email AS correo, a.titulo AS tarea FROM consultas c "
         "JOIN miembros m ON m.usuario_id = c.usuario_id AND m.grupo_id = ? AND c.terminada_en >= m.unido_en "
-        "JOIN usuarios u ON u.id = c.usuario_id ORDER BY c.terminada_en DESC LIMIT ?",
+        "JOIN usuarios u ON u.id = c.usuario_id LEFT JOIN asignaciones a ON a.id = c.asignacion_id "
+        "ORDER BY c.terminada_en DESC LIMIT ?",
         (grupo_id, limite),
     ).fetchall()
 
@@ -73,7 +74,8 @@ def _resultado_publico(f) -> dict:
         "diagnostico_estudiante": d.get("diagnostico_estudiante"), "preguntas": f["preguntas"], "pistas": f["pistas"],
         "signos_tomados": bool(f["signos_tomados"]), "duracion_seg": f["duracion_seg"], "terminada_en": f["terminada_en"],
         "faltantes": d.get("faltantes", []), "banderas_faltantes": d.get("banderas_faltantes", []),
-        "alertas_seguridad": d.get("alertas_seguridad", []),
+        "alertas_seguridad": d.get("alertas_seguridad", []), "tarea": f["tarea"],
+        "tiempo_agotado": bool(d.get("tiempo_agotado")),
     }
 
 
@@ -216,6 +218,7 @@ def estadisticas(grupo_id: str, usuario: dict = Depends(auth.requerir_docente)):
 _COLUMNAS_CSV = [
     "Estudiante", "Correo", "Fecha (UTC)", "Modo", "Caso", "Nivel", "Puntaje", "Aprobado", "Diagnóstico correcto",
     "Diagnóstico del estudiante", "Preguntas", "Pistas", "Signos vitales", "Duración (min)", "Preguntas omitidas",
+    "Tarea", "Fuera de tiempo",
 ]
 
 
@@ -240,6 +243,7 @@ def exportar_csv(grupo_id: str, usuario: dict = Depends(auth.requerir_docente)):
             r["estudiante"], r["correo"], _fecha(r["terminada_en"]), r["modo"], r["caso"], r["nivel"], r["puntaje"],
             si_no(r["aprobado"]), si_no(r["diagnostico_correcto"]), r["diagnostico_estudiante"], r["preguntas"], r["pistas"],
             si_no(r["signos_tomados"]), round((r["duracion_seg"] or 0) / 60, 1), "; ".join(r["faltantes"]),
+            r["tarea"], "sí" if r["tiempo_agotado"] else "",
         )])
     sin_acentos = unicodedata.normalize("NFKD", g["nombre"]).encode("ascii", "ignore").decode("ascii")
     nombre = re.sub(r"[^A-Za-z0-9_-]+", "-", sin_acentos).strip("-") or "grupo"
