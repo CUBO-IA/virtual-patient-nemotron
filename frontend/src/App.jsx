@@ -732,7 +732,7 @@ export default function App() {
             onEmpezarTarea={(t) => iniciarConsulta(null, null, 'consulta', t.id)}
           />
         )}
-        {fase === 'docente' && usuario && usuario.rol !== 'estudiante' && <PanelDocente usuario={usuario} />}
+        {fase === 'docente' && usuario && usuario.rol !== 'estudiante' && <PanelDocente usuario={usuario} onProbarCaso={(cid, dificultad) => iniciarConsulta(dificultad || 1, cid)} />}
         {fase === 'entregado' && entrega && <Entrega entrega={entrega} onVerTareas={() => setFase('cuenta')} onInicio={() => setFase('inicio')} />}
 
         {/* Pantallas de consulta activa */}
@@ -767,6 +767,11 @@ export default function App() {
                   onSalir={() => setFase('inicio')}
                 />
               ) : <>
+              {sesion?.origen === 'docente' && (
+                <p className="revision-aviso sin-validar" role="note">
+                  Caso escrito por tu docente. No ha pasado por la revisión clínica de la plataforma.
+                </p>
+              )}
               {hayModulos && rev && (
                 <p className={`revision-aviso ${rev.contenido_sin_validar ? 'sin-validar' : 'validado'}`} role="note">
                   {rev.contenido_sin_validar

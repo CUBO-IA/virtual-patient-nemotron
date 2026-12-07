@@ -15,6 +15,7 @@ import { formatoFecha } from './MiCuenta.jsx'
 import Tareas from './Tareas.jsx'
 import Barra from './Barra.jsx'
 import Tendencia from './Tendencia.jsx'
+import CasosDocente from './CasosDocente.jsx'
 
 async function copiar(texto, avisar) {
   try {
@@ -28,7 +29,8 @@ async function copiar(texto, avisar) {
 const SIN_DATO = '—'
 
 /** Panel del docente: sus grupos, y por grupo el resumen, los estudiantes y los resultados. */
-export default function PanelDocente({ usuario }) {
+export default function PanelDocente({ usuario, onProbarCaso }) {
+  const [seccion, setSeccion] = useState('grupos')
   const [grupos, setGrupos] = useState(null)
   const [abierto, setAbierto] = useState(null)
   const [nombre, setNombre] = useState('')
@@ -79,6 +81,13 @@ export default function PanelDocente({ usuario }) {
       <p className="cuenta-sub">
         {usuario.nombre} · {usuario.rol === 'admin' ? 'Administrador' : 'Docente'}. Ves los resultados de tus estudiantes (no sus conversaciones) desde que se unen a tu grupo.
       </p>
+      <div className="docente-tabs" role="tablist" aria-label="Secciones del panel">
+        {[['grupos', 'Grupos'], ['casos', 'Mis casos']].map(([k, t]) => (
+          <button key={k} type="button" role="tab" aria-selected={seccion === k} className={`btn ${seccion === k ? 'primary' : ''}`} onClick={() => setSeccion(k)}>{t}</button>
+        ))}
+      </div>
+      {seccion === 'casos' && <CasosDocente onProbar={onProbarCaso} />}
+      {seccion === 'grupos' && <>
       {error && <div className="error" role="alert">{error}</div>}
       {aviso && <div className="info-banner" role="status">{aviso}</div>}
 
@@ -127,6 +136,7 @@ export default function PanelDocente({ usuario }) {
           )}
         </div>
       )}
+      </>}
     </section>
   )
 }

@@ -1,14 +1,20 @@
 async function apiError(r) {
   let detalle = `Error ${r.status}`
+  let errores
   try {
     const j = await r.json()
     if (typeof j.detail === 'string') detalle = j.detail
-    else if (Array.isArray(j.detail)) detalle = j.detail.map((d) => d.msg).filter(Boolean).join(' ') || detalle
+    else if (j.detail && typeof j.detail === 'object' && !Array.isArray(j.detail)) {
+      // El editor de casos devuelve {mensaje, errores[]}: la lista completa va en `err.errores`
+      detalle = j.detail.mensaje || detalle
+      errores = j.detail.errores
+    } else if (Array.isArray(j.detail)) detalle = j.detail.map((d) => d.msg).filter(Boolean).join(' ') || detalle
   } catch {
     /* sin cuerpo JSON */
   }
   const err = new Error(detalle)
   err.status = r.status // el código HTTP, para decidir sin depender del texto del mensaje
+  if (errores) err.errores = errores
   return err
 }
 
@@ -205,3 +211,15 @@ export const urlCsvAsignacion = (id) => `/api/docente/asignaciones/${id}/resulta
 export const miProgreso = () => json('/api/mi-progreso')
 export const importarProgreso = (historial) => json('/api/mi-progreso/importar', 'POST', { historial })
 export const verEstudiante = (grupoId, estudianteId) => json(`/api/docente/grupos/${grupoId}/estudiantes/${estudianteId}`)
+
+// ---------------------------------------------------------------- casos del docente
+export const misCasos = () => json('/api/docente/mis-casos')
+export const verMiCaso = (id) => json(`/api/docente/mis-casos/${id}`)
+export const crearMiCaso = (caso) => json('/api/docente/mis-casos', 'POST', caso)
+export const guardarMiCaso = (id, caso) => json(`/api/docente/mis-casos/${id}`, 'PUT', caso)
+export const archivarMiCaso = (id, archivar) => json(`/api/docente/mis-casos/${id}/archivar`, 'POST', { archivar })
+export const borrarMiCaso = (id) => json(`/api/docente/mis-casos/${id}`, 'DELETE')
+export const validarMiCaso = (caso) => json('/api/docente/mis-casos/validar', 'POST', caso)
+export const probarDeteccion = (items, pregunta) => json('/api/docente/mis-casos/probar-deteccion', 'POST', { items, pregunta })
+export const copiarDeBiblioteca = (id) => json(`/api/docente/mis-casos/desde/${id}`, 'POST')
+export const bibliotecaCasos = () => json('/api/docente/biblioteca')

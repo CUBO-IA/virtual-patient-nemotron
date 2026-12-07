@@ -25,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from . import assign, auth, cuentas, db, niveles
+from . import assign, auth, casos_docente, cuentas, db, niveles
 from .docente import _celda, _fecha, _grupo_o_404
 from .plazos import resultado_oculto as _resultado_oculto
 from .plazos import ventana
@@ -238,7 +238,8 @@ def _asignacion_o_404(con, usuario: dict, asignacion_id: str):
 def casos_disponibles(usuario: dict = Depends(auth.requerir_docente)):
     """Casos que se pueden asignar (el docente sí ve el diagnóstico)."""
     _, casos = assign._load()
-    return {"casos": [{"id": c["id"], "nombre": c["diagnostico"], "dificultad": c.get("dificultad", 1)} for c in casos]}
+    base = [{"id": c["id"], "nombre": c["diagnostico"], "dificultad": c.get("dificultad", 1)} for c in casos]
+    return {"casos": base + casos_docente.listar_asignables(usuario)}
 
 
 @router.get("/docente/grupos/{grupo_id}/asignaciones")
@@ -260,6 +261,7 @@ def listar_asignaciones(grupo_id: str, usuario: dict = Depends(auth.requerir_doc
 @router.post("/docente/grupos/{grupo_id}/asignaciones")
 def crear_asignacion(grupo_id: str, body: AsignacionIn, usuario: dict = Depends(auth.requerir_docente)):
     datos = body.model_dump()
+    casos_docente.exigir_visible(usuario, body.caso_id)
     _validar(datos, body.modo, body.nivel, body.caso_id)
     aid = db.nuevo_id()
     with db.conexion() as con:

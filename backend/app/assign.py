@@ -31,7 +31,12 @@ def _load():
 def obtener_caso(caso_id: str) -> dict | None:
     """Caso por id (para restaurar una sesión guardada en disco)."""
     _, casos = _load()
-    return next((c for c in casos if c.get("id") == caso_id), None)
+    caso = next((c for c in casos if c.get("id") == caso_id), None)
+    if caso is None and caso_id.startswith("x_"):
+        from . import casos_docente  # import local: casos_docente usa assign para las personas
+
+        return casos_docente.cargar(caso_id)
+    return caso
 
 
 def obtener_persona(persona_id: str) -> dict | None:
@@ -153,7 +158,7 @@ def sortear(caso_id: str | None = None, nivel: dict | None = None, casos_recient
         raise RuntimeError(f"No hay casos disponibles con dificultad <= {dif_max}")
 
     if caso_id:
-        caso = next((c for c in casos if c["id"] == caso_id), None)
+        caso = obtener_caso(caso_id)
         if not caso:
             raise RuntimeError(f"Caso con id '{caso_id}' no encontrado.")
         if caso.get("dificultad", 1) > dif_max:

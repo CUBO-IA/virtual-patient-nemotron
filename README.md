@@ -216,6 +216,14 @@ En la pestaña **Tareas** del panel docente creas una asignación para un grupo:
 - Con varios intentos cuenta el mejor. Si el estudiante recarga la página a mitad de una consulta, la retoma donde la dejó. Las urgencias no se pueden asignar todavía.
 - El docente puede exportar el CSV de la tarea; los estudiantes ven sus pendientes en **Mis tareas**.
 
+### Casos propios
+
+En **Panel docente → Mis casos** escribes tus propios casos clínicos (o copias uno de la plataforma y lo adaptas) y los usas en tareas y exámenes. El formulario te avisa si el paciente nombra su enfermedad, si faltan datos o si las palabras clave son demasiado generales, y puedes probar qué preguntas de un estudiante activarían cada pregunta esencial. «Probar» abre una consulta con tu caso.
+
+- Los casos propios solo los ven su autor y los estudiantes del grupo desde una tarea; no aparecen en la práctica libre.
+- Llevan un aviso de que son del docente y no han pasado por la revisión clínica de la plataforma. No incluyen pruebas, plan de tratamiento ni signos vitales.
+
+
 ## Módulos clínicos: pruebas, plan y control
 
 Cierran el ciclo clínico después de la entrevista. Detalle del diseño en [SEGUIMIENTO.md](SEGUIMIENTO.md).
