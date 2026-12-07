@@ -56,7 +56,7 @@ def test_una_base_de_la_version_1_se_actualiza_sin_perder_datos(tmp_path, monkey
     con.close()
     monkeypatch.setattr(config, "DB_PATH", ruta)
     with db.conexion() as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == db.VERSION_ESQUEMA == 2
+        assert c.execute("PRAGMA user_version").fetchone()[0] == db.VERSION_ESQUEMA
         assert c.execute("SELECT nombre FROM usuarios").fetchone()[0] == "Ana"
         c.execute("SELECT * FROM asignaciones")
         c.execute("SELECT * FROM intentos")

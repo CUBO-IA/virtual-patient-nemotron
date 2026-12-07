@@ -2736,3 +2736,15 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8
 .cuenta-unirse input[type="datetime-local"] { flex: 1 1 220px; width: auto; }
 .tarea-form label { display: block; }
 .tarea-opciones label, .cuenta-check { display: flex; }
+
+/* Progreso en la cuenta (AGENTS.md §25) */
+.tendencia { margin: 0; display: grid; gap: 6px; }
+.tendencia-barras { display: flex; align-items: flex-end; gap: 4px; height: 64px; }
+.tendencia-barra { flex: 1 1 0; max-width: 22px; min-width: 6px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.progreso-cuenta { display: grid; gap: 16px; margin: 20px 0; }
+.progreso-cuenta h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.progreso-cuenta-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.progreso-subir { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.progreso-nota { margin: 0; font-size: 0.85rem; color: var(--text-muted-dim); }
+.estudiante-detalle { display: grid; gap: 16px; }
+.btn-enlace { background: none; border: none; padding: 0; color: var(--accent-hover); text-decoration: underline; cursor: pointer; font: inherit; }

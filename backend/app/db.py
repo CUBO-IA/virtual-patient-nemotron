@@ -11,7 +11,7 @@ import uuid
 
 from . import config
 
-VERSION_ESQUEMA = 2
+VERSION_ESQUEMA = 3
 
 _ESQUEMA_V1 = """
 CREATE TABLE usuarios (
@@ -101,8 +101,13 @@ CREATE INDEX idx_asignaciones_grupo ON asignaciones(grupo_id);
 ALTER TABLE consultas ADD COLUMN asignacion_id TEXT REFERENCES asignaciones(id) ON DELETE SET NULL;
 """
 
+# v3: de dónde viene cada resultado. «importada» = historial local subido por el propio estudiante (el docente no lo ve).
+_ESQUEMA_V3 = """
+ALTER TABLE consultas ADD COLUMN origen TEXT NOT NULL DEFAULT 'servidor';
+"""
+
 # Pasos de migración en orden: el paso N lleva el esquema de la versión N-1 a la N.
-_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2]
+_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3]
 
 
 def ahora() -> float:
