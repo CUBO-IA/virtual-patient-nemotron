@@ -2622,3 +2622,82 @@ form.entrada input:focus { box-shadow: none; }
 .examen-fisico { margin: 12px 0; font-size: 0.92rem; }
 .examen-fisico.ok { color: var(--ok); }
 .examen-fisico.mal { color: var(--warn); }
+
+/* ==========================================================================
+   CUENTAS Y PANEL DEL DOCENTE
+   ========================================================================== */
+.cuenta-tarjeta,
+.docente {
+  background: linear-gradient(165deg, rgba(26, 35, 70, 0.9) 0%, rgba(21, 27, 53, 0.96) 100%);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-md);
+  margin: 0 auto 20px;
+}
+.cuenta-tarjeta { max-width: 460px; }
+.cuenta-tarjeta.cuenta-ancha, .docente { max-width: 100%; }
+.cuenta-tarjeta h2, .docente h2 { margin: 0 0 6px; font-size: 1.4rem; font-weight: 800; }
+.cuenta-tarjeta h3, .docente h3 { margin: 22px 0 8px; font-size: 1.02rem; color: var(--text-muted); }
+.cuenta-sub { color: var(--text-muted); margin: 0 0 16px; font-size: 0.92rem; }
+.cuenta-ayuda { color: var(--text-muted-dim); font-size: 0.86rem; margin: 4px 0; }
+.cuenta-form .form-group { margin-bottom: 14px; }
+.cuenta-check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin: 6px 0 14px; color: var(--text-muted); }
+.cuenta-unirse { margin: 12px 0; }
+.cuenta-unirse label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+.cuenta-fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cuenta-fila input { flex: 1 1 200px; }
+
+.cuenta-tarjeta input[type="text"],
+.cuenta-tarjeta input[type="email"],
+.cuenta-tarjeta input[type="password"],
+.docente input[type="text"] {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--line);
+  background: rgba(21, 27, 53, 0.8);
+  color: var(--text);
+  width: 100%;
+}
+.cuenta-tarjeta input:focus-visible,
+.docente input:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(130, 117, 229, 0.25); }
+
+a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.btn-mini { padding: 4px 10px; font-size: 0.8rem; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.tabla-envoltura { overflow-x: auto; border: 1px solid var(--line-subtle); border-radius: var(--radius-md); }
+.tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.tabla th, .tabla td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line-subtle); vertical-align: top; }
+.tabla th { color: var(--text-muted); font-weight: 700; background: rgba(21, 27, 53, 0.55); white-space: nowrap; }
+.tabla tr:last-child td { border-bottom: none; }
+.tabla-detalle td { background: rgba(21, 27, 53, 0.5); }
+.tabla-detalle p { margin: 4px 0; }
+.tabla i.ok { color: var(--ok); }
+.tabla i.mal { color: var(--mal); }
+
+.docente-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.docente-grupo { background: rgba(21, 27, 53, 0.6); border: 1px solid var(--line-subtle); border-radius: var(--radius-md); padding: 16px; }
+.docente-grupo.archivado { opacity: 0.65; }
+.docente-grupo h3 { margin: 0 0 8px; color: var(--text); }
+.docente-codigo { margin: 6px 0 10px; font-size: 0.92rem; }
+.docente .tabs-consulta { margin-top: 16px; }
+.docente-codigo strong { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.08em; font-size: 1.05rem; }
+.docente-admin { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--line-subtle); }
+
+.docente-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 6px; }
+.stat-card { background: rgba(21, 27, 53, 0.6); border: 1px solid var(--line-subtle); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.stat-card strong { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+.stat-card span { font-size: 0.8rem; color: var(--text-muted-dim); }
+
+.docente-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.docente-barra { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(80px, 3fr) auto; gap: 12px; align-items: center; font-size: 0.88rem; }
+.docente-barra-pista { height: 8px; border-radius: 99px; background: rgba(52, 76, 140, 0.45); overflow: hidden; }
+.docente-barra-pista > span { display: block; height: 100%; background: var(--warn); border-radius: 99px; }
+.docente-barra-valor { color: var(--text-muted); white-space: nowrap; }
+.docente-barra-valor small { color: var(--text-muted-dim); }
+@media (max-width: 560px) {
+  .docente-barra { grid-template-columns: 1fr; gap: 4px; }
+}

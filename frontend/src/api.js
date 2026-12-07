@@ -3,6 +3,7 @@ async function apiError(r) {
   try {
     const j = await r.json()
     if (typeof j.detail === 'string') detalle = j.detail
+    else if (Array.isArray(j.detail)) detalle = j.detail.map((d) => d.msg).filter(Boolean).join(' ') || detalle
   } catch {
     /* sin cuerpo JSON */
   }
@@ -152,3 +153,36 @@ export async function explicarDecision(sessionId, tipo, id) {
   if (!r.ok) throw await apiError(r)
   return r.json()
 }
+
+// ---------------------------------------------------------------- cuentas y panel del docente
+
+async function json(url, metodo = 'GET', cuerpo) {
+  const opciones = { method: metodo }
+  if (cuerpo !== undefined) {
+    opciones.headers = { 'Content-Type': 'application/json' }
+    opciones.body = JSON.stringify(cuerpo)
+  }
+  const r = await fetch(url, opciones)
+  if (!r.ok) throw await apiError(r)
+  return r.json()
+}
+
+/** Modo de cuentas del servidor («off», «opcional» u «obligatoria») y el usuario con sesión, si lo hay. */
+export const obtenerYo = () => json('/api/auth/yo')
+export const registrarCuenta = (datos) => json('/api/auth/registro', 'POST', datos)
+export const iniciarSesionCuenta = (email, clave) => json('/api/auth/login', 'POST', { email, clave })
+export const cerrarSesionCuenta = () => json('/api/auth/logout', 'POST')
+export const borrarMiCuenta = (clave) => json('/api/auth/cuenta', 'DELETE', { clave })
+export const unirseAGrupo = (codigo) => json('/api/grupos/unirse', 'POST', { codigo })
+export const misGrupos = () => json('/api/mis-grupos')
+export const misConsultas = () => json('/api/mis-consultas')
+
+export const listarGrupos = () => json('/api/docente/grupos')
+export const crearGrupo = (nombre) => json('/api/docente/grupos', 'POST', { nombre })
+export const verGrupo = (id) => json(`/api/docente/grupos/${id}`)
+export const estadisticasGrupo = (id) => json(`/api/docente/grupos/${id}/estadisticas`)
+export const resultadosGrupo = (id) => json(`/api/docente/grupos/${id}/resultados`)
+export const archivarGrupo = (id, archivar) => json(`/api/docente/grupos/${id}/archivar`, 'POST', { archivar })
+export const quitarEstudiante = (grupoId, estudianteId) => json(`/api/docente/grupos/${grupoId}/estudiantes/${estudianteId}`, 'DELETE')
+export const urlCsvGrupo = (id) => `/api/docente/grupos/${id}/resultados.csv`
+export const crearInvitacion = (rol = 'docente', dias = 7) => json('/api/admin/invitaciones', 'POST', { rol, dias })

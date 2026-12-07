@@ -50,3 +50,6 @@ data/personas_fuente.json
 scratch/
 docs/explicacion-tecnica.pdf
 PERFIL_SOCIAL_REVISION.md
+
+# Base de datos local (cuentas y resultados)
+.datos/

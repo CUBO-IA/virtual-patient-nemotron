@@ -11,6 +11,8 @@ import {
   pedirPruebas,
   terminarConsulta,
   tomarSignos,
+  obtenerYo,
+  cerrarSesionCuenta,
 } from './api.js'
 import Chat from './components/Chat.jsx'
 import PatientCard from './components/PatientCard.jsx'
@@ -19,6 +21,9 @@ import Disclaimer from './components/Disclaimer.jsx'
 import LevelSelect from './components/LevelSelect.jsx'
 import Progress from './components/Progress.jsx'
 import UrgenciasPanel from './components/UrgenciasPanel.jsx'
+import Acceso from './components/Acceso.jsx'
+import MiCuenta from './components/MiCuenta.jsx'
+import PanelDocente from './components/PanelDocente.jsx'
 import Intro from './intro/Intro.jsx'
 import PruebasPanel from './components/PruebasPanel.jsx'
 import PlanForm, { PLAN_VACIO, planParaEnviar, validarPlan } from './components/PlanForm.jsx'
@@ -30,6 +35,8 @@ import {
 } from './progress.js'
 
 const CLAVE_INTRO = 'pv_intro_vista'
+// Pantallas que no son una consulta (aunque haya una sesión guardada en memoria)
+const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente']
 
 /** La introducción se muestra al abrir la app (una vez por sesión del navegador). ?intro=1 la fuerza y ?intro=0 la omite. */
 function debeMostrarIntro() {
@@ -55,7 +62,10 @@ export default function App() {
   }
   const [sesion, setSesion] = useState(null)
   const [mensajes, setMensajes] = useState([])
-  const [fase, setFase] = useState('inicio') // inicio | chat | diagnostico | resultados | progreso
+  const [fase, setFase] = useState('inicio') // inicio | chat | diagnostico | resultados | progreso | acceso | cuenta | docente
+  // Cuentas (AGENTS.md §23): «off» = anónimo como siempre; «opcional» y «obligatoria» muestran el acceso
+  const [cuentas, setCuentas] = useState('off')
+  const [usuario, setUsuario] = useState(null)
   const [verPaciente, setVerPaciente] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [cargando, setCargando] = useState(false)
@@ -110,6 +120,15 @@ export default function App() {
 
     // Consultar health
     comprobarHealth()
+
+    // Cuentas: modo del servidor y sesión actual (si falla, la app sigue anónima)
+    obtenerYo()
+      .then(({ modo, usuario: u }) => {
+        setCuentas(modo)
+        setUsuario(u)
+        if (modo === 'obligatoria' && !u) setFase('acceso')
+      })
+      .catch(() => {})
 
     // Cargar configuración de niveles
     obtenerNiveles()
@@ -219,10 +238,39 @@ export default function App() {
       }
       setFase('chat')
     } catch (e) {
-      setError(e.message)
+      if (e.status === 401) {
+        setFase('acceso') // las cuentas son obligatorias y la sesión no existe o venció
+        setUsuario(null)
+      } else {
+        setError(e.message)
+      }
     } finally {
       setCargando(false)
     }
+  }
+
+  /** Ir a otra pantalla pidiendo confirmación si hay una consulta a medias. */
+  function irA(destino) {
+    const enCurso = Boolean(sesion) && (fase === 'chat' || fase === 'diagnostico')
+    if (enCurso && !window.confirm('¿Salir de la consulta? Se descartará la consulta actual.')) return
+    setError('')
+    setFase(destino)
+  }
+
+  function alEntrar(u) {
+    setUsuario(u)
+    setError('')
+    setFase('inicio')
+  }
+
+  async function salirDeCuenta() {
+    try {
+      await cerrarSesionCuenta()
+    } catch {
+      /* si el servidor no responde, igual se cierra aquí */
+    }
+    setUsuario(null)
+    setFase(cuentas === 'obligatoria' ? 'acceso' : 'inicio')
   }
 
   /** «Nuevo paciente» de la cabecera: pide confirmación si hay una consulta a medias y conserva el modo (Urgencias). */
@@ -521,6 +569,24 @@ export default function App() {
               </button>
             )}
 
+            {cuentas !== 'off' &&
+              (usuario ? (
+                <>
+                  {usuario.rol !== 'estudiante' && (
+                    <button type="button" className="btn" onClick={() => irA('docente')}>
+                      <i className="bi bi-mortarboard" /> Panel docente
+                    </button>
+                  )}
+                  <button type="button" className="btn" onClick={() => irA('cuenta')} title="Mi cuenta">
+                    <i className="bi bi-person-circle" /> {usuario.nombre.split(' ')[0]}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn" onClick={() => irA('acceso')}>
+                  <i className="bi bi-box-arrow-in-right" /> Entrar
+                </button>
+              ))}
+
             <button
               type="button"
               className="btn primary"
@@ -587,8 +653,22 @@ export default function App() {
           />
         )}
 
+        {fase === 'acceso' && <Acceso modo={cuentas} onEntrar={alEntrar} onInvitado={() => setFase('inicio')} />}
+        {fase === 'cuenta' && usuario && (
+          <MiCuenta
+            usuario={usuario}
+            onSalir={salirDeCuenta}
+            onBorrada={() => {
+              setUsuario(null)
+              setFase(cuentas === 'obligatoria' ? 'acceso' : 'inicio')
+            }}
+            onIrDocente={() => setFase('docente')}
+          />
+        )}
+        {fase === 'docente' && usuario && usuario.rol !== 'estudiante' && <PanelDocente usuario={usuario} />}
+
         {/* Pantallas de consulta activa */}
-        {sesion && fase !== 'inicio' && fase !== 'progreso' && (
+        {sesion && !FASES_SIN_CONSULTA.includes(fase) && (
           <main className="layout">
             <PatientCard
               paciente={sesion.paciente}

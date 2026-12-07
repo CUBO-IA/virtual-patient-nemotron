@@ -49,6 +49,7 @@ class Session:
     iniciada_en: float | None = None
     triaje: dict | None = None
     signos_tomados: bool = False  # ¿el estudiante tomó los signos vitales? (informativo, no puntúa)
+    usuario_id: str | None = None  # cuenta que la inició (None: invitado o cuentas apagadas)
     creada_en: float = field(default_factory=time.time)
 
     @property
@@ -101,6 +102,7 @@ def guardar(s: Session) -> bool:
         "iniciada_en": s.iniciada_en,
         "triaje": s.triaje,
         "signos_tomados": s.signos_tomados,
+        "usuario_id": s.usuario_id,
         "creada_en": s.creada_en,
         "guardado": time.time(),
     }
@@ -163,6 +165,7 @@ def _cargar(session_id: str) -> Session | None:
             iniciada_en=d.get("iniciada_en"),
             triaje=d.get("triaje"),
             signos_tomados=bool(d.get("signos_tomados", False)),
+            usuario_id=d.get("usuario_id"),
             creada_en=float(d.get("creada_en", d.get("guardado", time.time()))),
         )
     except (OSError, ValueError, KeyError, TypeError) as e:
@@ -226,7 +229,7 @@ def _hacer_espacio():
         _store.pop(next(iter(_store)))  # descarta de memoria la más antigua (sigue en disco)
 
 
-def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "consulta") -> Session:
+def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "consulta", usuario_id: str | None = None) -> Session:
     _hacer_espacio()
 
     cfg_nivel = nivel or {}
@@ -241,6 +244,7 @@ def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "co
         modulos_activos=modulos,
         modo=modo,
         iniciada_en=time.time() if modo == "urgencias" else None,
+        usuario_id=usuario_id,
     )
     _store[s.id] = s
     guardar(s)
