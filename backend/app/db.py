@@ -11,7 +11,7 @@ import uuid
 
 from . import config
 
-VERSION_ESQUEMA = 4
+VERSION_ESQUEMA = 5
 
 _ESQUEMA_V1 = """
 CREATE TABLE usuarios (
@@ -119,8 +119,13 @@ CREATE TABLE casos_docente (
 CREATE INDEX idx_casos_docente ON casos_docente(docente_id, actualizado_en);
 """
 
+# v5: peso de cada tarea en la nota final del grupo (AGENTS.md §28).
+_ESQUEMA_V5 = """
+ALTER TABLE asignaciones ADD COLUMN peso INTEGER NOT NULL DEFAULT 1;
+"""
+
 # Pasos de migración en orden: el paso N lleva el esquema de la versión N-1 a la N.
-_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3, _ESQUEMA_V4]
+_MIGRACIONES = [_ESQUEMA_V1, _ESQUEMA_V2, _ESQUEMA_V3, _ESQUEMA_V4, _ESQUEMA_V5]
 
 
 def ahora() -> float:

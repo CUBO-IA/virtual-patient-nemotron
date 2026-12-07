@@ -45,6 +45,7 @@ class AsignacionIn(BaseModel):
     intentos_max: int = Field(default=1, ge=1, le=10)
     tiempo_limite_min: int | None = Field(default=None, ge=5, le=240)
     resultado_al_cierre: bool = False
+    peso: int = Field(default=1, ge=1, le=100)  # peso en la nota final del grupo (AGENTS.md §28)
 
 
 class AsignacionCambios(BaseModel):
@@ -55,6 +56,7 @@ class AsignacionCambios(BaseModel):
     intentos_max: int | None = Field(default=None, ge=1, le=10)
     tiempo_limite_min: int | None = Field(default=None, ge=5, le=240)
     resultado_al_cierre: bool | None = None
+    peso: int | None = Field(default=None, ge=1, le=100)
 
 
 # --------------------------------------------------------------------------- reglas
@@ -112,7 +114,7 @@ def _publica(a, extra: dict | None = None) -> dict:
         "id": a["id"], "grupo_id": a["grupo_id"], "titulo": a["titulo"], "caso_id": a["caso_id"], "nivel": a["nivel"],
         "modo": a["modo"], "abre_en": a["abre_en"], "cierra_en": a["cierra_en"], "intentos_max": a["intentos_max"],
         "tiempo_limite_min": a["tiempo_limite_min"], "resultado_al_cierre": bool(a["resultado_al_cierre"]),
-        "estado": ventana(a), "tipo": "urgencias" if es_de_urgencias(a["caso_id"]) else "consulta",
+        "estado": ventana(a), "peso": a["peso"], "tipo": "urgencias" if es_de_urgencias(a["caso_id"]) else "consulta",
     }
     return {**d, **(extra or {})}
 
@@ -287,9 +289,9 @@ def crear_asignacion(grupo_id: str, body: AsignacionIn, usuario: dict = Depends(
         _grupo_o_404(con, usuario, grupo_id)
         con.execute(
             "INSERT INTO asignaciones (id, grupo_id, titulo, caso_id, nivel, modo, abre_en, cierra_en, intentos_max, "
-            "tiempo_limite_min, resultado_al_cierre, creada_por, creada_en) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "tiempo_limite_min, resultado_al_cierre, creada_por, creada_en, peso) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (aid, grupo_id, " ".join(body.titulo.split()), body.caso_id, 1 if es_de_urgencias(body.caso_id) else body.nivel, body.modo, body.abre_en, body.cierra_en,
-             body.intentos_max, body.tiempo_limite_min, int(body.resultado_al_cierre), usuario["id"], db.ahora()),
+             body.intentos_max, body.tiempo_limite_min, int(body.resultado_al_cierre), usuario["id"], db.ahora(), body.peso),
         )
         a = con.execute("SELECT * FROM asignaciones WHERE id = ?", (aid,)).fetchone()
     return {"asignacion": _publica(a)}
@@ -340,8 +342,8 @@ def ver_asignacion(asignacion_id: str, usuario: dict = Depends(auth.requerir_doc
 @router.patch("/docente/asignaciones/{asignacion_id}")
 def cambiar_asignacion(asignacion_id: str, body: AsignacionCambios, usuario: dict = Depends(auth.requerir_docente)):
     cambios = body.model_dump(exclude_unset=True)
-    if any(k in cambios and cambios[k] is None for k in ("titulo", "intentos_max", "resultado_al_cierre")):
-        raise HTTPException(422, "El título, los intentos y la publicación del resultado no pueden quedar vacíos.")
+    if any(k in cambios and cambios[k] is None for k in ("titulo", "intentos_max", "resultado_al_cierre", "peso")):
+        raise HTTPException(422, "El título, los intentos, el peso y la publicación del resultado no pueden quedar vacíos.")
     with db.conexion() as con:
         a = _asignacion_o_404(con, usuario, asignacion_id)
         final = {**dict(a), **cambios}
