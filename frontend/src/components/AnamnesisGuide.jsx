@@ -1,4 +1,3 @@
-import React from 'react'
 
 export default function AnamnesisGuide({ items = [], cubiertos = [] }) {
   if (!items || items.length === 0) return null

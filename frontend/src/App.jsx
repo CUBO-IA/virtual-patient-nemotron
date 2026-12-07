@@ -71,7 +71,6 @@ export default function App() {
   // Pistas y guía
   const [pista, setPista] = useState(null)
   const [cargandoPista, setCargandoPista] = useState(false)
-  const [pistasUsadas, setPistasUsadas] = useState(0)
   const [guiaCubierta, setGuiaCubierta] = useState([])
 
   // Animación del paciente y voz (ANIMACIONES.md)
@@ -187,7 +186,6 @@ export default function App() {
       setDiferencial2('')
       setResultado(null)
       setPista(null)
-      setPistasUsadas(0)
       setGuiaCubierta([])
       setDesbloqueoNuevo(null)
       setEnviando(false)
@@ -240,7 +238,6 @@ export default function App() {
     try {
       const res = await pedirPista(sesion.session_id)
       setPista({ texto: res.pista, nivel: res.nivel, disponible: res.disponible })
-      setPistasUsadas(res.pistas_usadas)
     } catch (e) {
       if (esSesionPerdida(e)) {
         setError('La consulta ya no está disponible en el servidor (se reinició o caducó). Tu progreso anterior sigue guardado.')
@@ -466,356 +463,359 @@ export default function App() {
   const expresion = /dolor|duele|c[oó]lico|molest/i.test(sesion?.motivo_consulta || '') ? 'dolor' : 'neutral'
 
   return (
-    <div className="app">
+    <>
       {intro && <Intro onTerminar={cerrarIntro} />}
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 2v20M2 12h20" />
-            </svg>
+      {/* inert: con la introducción abierta, el resto de la app no recibe foco ni lo leen los lectores de pantalla */}
+      <div className="app" inert={intro ? '' : undefined}>
+        <header className="topbar">
+          <div className="brand">
+            <div className="brand-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2v20M2 12h20" />
+              </svg>
+            </div>
+            <h1>Paciente <span className="brand-accent">Virtual</span></h1>
+            {healthInfo && (
+              <span
+                className={`status-badge ${healthInfo.ok && !vistaPrevia ? 'ok' : 'warn'}`}
+                title={
+                  vistaPrevia
+                    ? 'Modo vista previa: el paciente no responde'
+                    : healthInfo.ok
+                      ? `${healthInfo.proveedor === 'openai' ? 'API conectada' : 'Ollama conectado'} (${healthInfo.modelo})`
+                      : healthWarning || 'Problema de conexión con Ollama'
+                }
+              >
+                <i className="bi bi-circle-fill status-dot" /> {vistaPrevia ? 'Vista previa' : healthInfo.ok ? 'En línea' : 'Sin LLM'}
+              </span>
+            )}
           </div>
-          <h1>Paciente <span className="brand-accent">Virtual</span></h1>
-          {healthInfo && (
-            <span
-              className={`status-badge ${healthInfo.ok && !vistaPrevia ? 'ok' : 'warn'}`}
-              title={
-                vistaPrevia
-                  ? 'Modo vista previa: el paciente no responde'
-                  : healthInfo.ok
-                    ? `${healthInfo.proveedor === 'openai' ? 'API conectada' : 'Ollama conectado'} (${healthInfo.modelo})`
-                    : healthWarning || 'Problema de conexión con Ollama'
-              }
-            >
-              <i className="bi bi-circle-fill status-dot" /> {vistaPrevia ? 'Vista previa' : healthInfo.ok ? 'En línea' : 'Sin LLM'}
-            </span>
-          )}
-        </div>
 
-        <div className="topbar-actions">
-          <button type="button" className="btn" onClick={() => setIntro(true)} title="Ver la introducción">
-            <i className="bi bi-film" /> Intro
-          </button>
-          {fase !== 'inicio' && (
+          <div className="topbar-actions">
+            <button type="button" className="btn" onClick={() => setIntro(true)} title="Ver la introducción">
+              <i className="bi bi-film" /> Intro
+            </button>
+            {fase !== 'inicio' && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  if (fase === 'chat' && !window.confirm('¿Deseas salir al menú de niveles? Se descartará la consulta actual.')) {
+                    return
+                  }
+                  setFase('inicio')
+                }}
+                disabled={cargando || enviando}
+              >
+                Niveles
+              </button>
+            )}
+
+            {fase === 'inicio' && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setFase('progreso')}
+              >
+                <i className="bi bi-bar-chart-line" /> Mi progreso
+              </button>
+            )}
+
             <button
               type="button"
-              className="btn"
-              onClick={() => {
-                if (fase === 'chat' && !window.confirm('¿Deseas salir al menú de niveles? Se descartará la consulta actual.')) {
-                  return
-                }
-                setFase('inicio')
-              }}
+              className="btn primary"
+              onClick={nuevoPaciente}
               disabled={cargando || enviando}
             >
-              Niveles
+              Nuevo paciente
             </button>
-          )}
-
-          {fase === 'inicio' && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setFase('progreso')}
-            >
-              <i className="bi bi-bar-chart-line" /> Mi progreso
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="btn primary"
-            onClick={nuevoPaciente}
-            disabled={cargando || enviando}
-          >
-            Nuevo paciente
-          </button>
-        </div>
-      </header>
-      <Disclaimer />
-
-      {vistaPrevia && (
-        <div className="vista-previa-banner" role="status">
-          <div>
-            <strong>Modo vista previa.</strong>{' '}
-            {sinLLM
-              ? `${healthWarning || 'No hay modelo de lenguaje disponible.'} `
-              : 'Activado con ?vista_previa=1. '}
-            Puedes recorrer toda la interfaz (niveles, pruebas, plan y resultados), pero el paciente no responde y no se envían mensajes.
           </div>
-          {sinLLM && (
-            <button type="button" className="btn" onClick={comprobarHealth}>
-              Reintentar conexión
-            </button>
-          )}
-        </div>
-      )}
-      {/* Sin modelo, el aviso ya es el banner de vista previa; los demás problemas se siguen mostrando como error */}
-      {healthWarning && !sinLLM && <div className="error" role="alert">{healthWarning}</div>}
-      {error && <div className="error" role="alert">{error}</div>}
+        </header>
+        <Disclaimer />
 
-      {/* Pantalla 1: Selector de niveles (§6.2) */}
-      {fase === 'inicio' && healthInfo?.urgencias && (
-        <div className="urgencias-inicio">
-          <div>
-            <strong><i className="bi bi-heart-pulse" /> Modo Urgencias</strong>
-            <p>Práctica aparte: reconoce señales de alarma y decide la prioridad en poco tiempo.</p>
+        {vistaPrevia && (
+          <div className="vista-previa-banner" role="status">
+            <div>
+              <strong>Modo vista previa.</strong>{' '}
+              {sinLLM
+                ? `${healthWarning || 'No hay modelo de lenguaje disponible.'} `
+                : 'Activado con ?vista_previa=1. '}
+              Puedes recorrer toda la interfaz (niveles, pruebas, plan y resultados), pero el paciente no responde y no se envían mensajes.
+            </div>
+            {sinLLM && (
+              <button type="button" className="btn" onClick={comprobarHealth}>
+                Reintentar conexión
+              </button>
+            )}
           </div>
-          <button type="button" className="btn" disabled={cargando} onClick={() => iniciarConsulta(1, null, 'urgencias')}>
-            Empezar
-          </button>
-        </div>
-      )}
-      {fase === 'inicio' && (
-        <LevelSelect
-          niveles={configNiveles.niveles}
-          nivelSeleccionado={nivelSeleccionado}
-          onSelectNivel={(nid) => setNivelSeleccionado(nid)}
-          configDesbloqueo={configNiveles.desbloqueo}
-          onIniciar={(nid, cid) => iniciarConsulta(nid, cid)}
-          onVerProgreso={() => setFase('progreso')}
-          modoDemo={modoDemo}
-          onToggleModoDemo={manejarToggleDemo}
-          cargando={cargando}
-        />
-      )}
+        )}
+        {/* Sin modelo, el aviso ya es el banner de vista previa; los demás problemas se siguen mostrando como error */}
+        {healthWarning && !sinLLM && <div className="error" role="alert">{healthWarning}</div>}
+        {error && <div className="error" role="alert">{error}</div>}
 
-      {/* Pantalla: Mi progreso (§6.2) */}
-      {fase === 'progreso' && (
-        <Progress
-          onVolver={() => setFase('inicio')}
-          niveles={configNiveles.niveles}
-        />
-      )}
-
-      {/* Pantallas de consulta activa */}
-      {sesion && fase !== 'inicio' && fase !== 'progreso' && (
-        <main className="layout">
-          <PatientCard
-            paciente={sesion.paciente}
-            motivo={sesion.motivo_consulta}
-            ver={verPaciente}
-            onToggle={() => setVerPaciente((v) => !v)}
-            estado={estadoPaciente}
-            expresion={expresion}
-            signosActivo={Boolean(sesion.signos_vitales)}
-            signos={signos}
-            cargandoSignos={cargandoSignos}
-            signosBloqueado={fase === 'resultados'}
-            onTomarSignos={tomarSignosVitales}
+        {/* Pantalla 1: Selector de niveles (§6.2) */}
+        {fase === 'inicio' && healthInfo?.urgencias && (
+          <div className="urgencias-inicio">
+            <div>
+              <strong><i className="bi bi-heart-pulse" /> Modo Urgencias</strong>
+              <p>Práctica aparte: reconoce señales de alarma y decide la prioridad en poco tiempo.</p>
+            </div>
+            <button type="button" className="btn" disabled={cargando} onClick={() => iniciarConsulta(1, null, 'urgencias')}>
+              Empezar
+            </button>
+          </div>
+        )}
+        {fase === 'inicio' && (
+          <LevelSelect
+            niveles={configNiveles.niveles}
+            nivelSeleccionado={nivelSeleccionado}
+            onSelectNivel={(nid) => setNivelSeleccionado(nid)}
+            configDesbloqueo={configNiveles.desbloqueo}
+            onIniciar={(nid, cid) => iniciarConsulta(nid, cid)}
+            onVerProgreso={() => setFase('progreso')}
+            modoDemo={modoDemo}
+            onToggleModoDemo={manejarToggleDemo}
+            cargando={cargando}
           />
+        )}
 
-          <section className="panel main">
-            {sesion.modo === 'urgencias' ? (
-              <UrgenciasPanel
-                key={sesion.session_id}
-                sesion={sesion}
-                mensajes={mensajes}
-                enviando={enviando}
-                onSend={enviar}
-                onVozEstado={setAudioSonando}
-                onEscuchando={setEscuchando}
-                vistaPrevia={vistaPrevia}
-                onNueva={() => iniciarConsulta(1, null, 'urgencias')}
-                onSalir={() => setFase('inicio')}
-              />
-            ) : <>
-            {hayModulos && rev && (
-              <p className={`revision-aviso ${rev.contenido_sin_validar ? 'sin-validar' : 'validado'}`} role="note">
-                {rev.contenido_sin_validar
-                  ? 'Contenido de signos vitales, pruebas y plan sin validar clínicamente (modo demostración).'
-                  : `Caso validado por ${rev.revisado_por}.`}
-              </p>
-            )}
+        {/* Pantalla: Mi progreso (§6.2) */}
+        {fase === 'progreso' && (
+          <Progress
+            onVolver={() => setFase('inicio')}
+            niveles={configNiveles.niveles}
+          />
+        )}
 
-            {fase === 'chat' && (
-              <>
-                {sesion.modulos?.pruebas && (
-                  <div className="tabs-consulta" role="tablist" aria-label="Secciones de la consulta">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tabConsulta === 'entrevista'}
-                      className={`tab ${tabConsulta === 'entrevista' ? 'activa' : ''}`}
-                      onClick={() => setTabConsulta('entrevista')}
-                    >
-                      Entrevista
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tabConsulta === 'pruebas'}
-                      className={`tab ${tabConsulta === 'pruebas' ? 'activa' : ''}`}
-                      onClick={() => setTabConsulta('pruebas')}
-                    >
-                      Pruebas{pruebasEstado?.pruebas_usadas ? ` (${pruebasEstado.pruebas_usadas})` : ''}
-                    </button>
-                  </div>
-                )}
+        {/* Pantallas de consulta activa */}
+        {sesion && fase !== 'inicio' && fase !== 'progreso' && (
+          <main className="layout">
+            <PatientCard
+              paciente={sesion.paciente}
+              motivo={sesion.motivo_consulta}
+              ver={verPaciente}
+              onToggle={() => setVerPaciente((v) => !v)}
+              estado={estadoPaciente}
+              expresion={expresion}
+              signosActivo={Boolean(sesion.signos_vitales)}
+              signos={signos}
+              cargandoSignos={cargandoSignos}
+              signosBloqueado={fase === 'resultados'}
+              onTomarSignos={tomarSignosVitales}
+            />
 
-                {/* El chat se mantiene montado (solo oculto) para no perder el audio ni el desplazamiento */}
-                <div hidden={tabConsulta !== 'entrevista'}>
-                  <Chat
-                    sessionId={sesion.session_id}
-                    mensajes={mensajes}
-                    enviando={enviando}
-                    onSend={enviar}
-                    sinEnvio={vistaPrevia}
-                    nombre={sesion.paciente.nombre}
-                    nivel={sesion.nivel}
-                    guiaCubierta={guiaCubierta}
-                    pista={pista}
-                    onPedirPista={solicitarPista}
-                    onCerrarPista={() => setPista(null)}
-                    cargandoPista={cargandoPista}
-                    onVozEstado={setAudioSonando}
-                    onEscuchando={setEscuchando}
-                  />
-                </div>
+            <section className="panel main">
+              {sesion.modo === 'urgencias' ? (
+                <UrgenciasPanel
+                  key={sesion.session_id}
+                  sesion={sesion}
+                  mensajes={mensajes}
+                  enviando={enviando}
+                  onSend={enviar}
+                  onVozEstado={setAudioSonando}
+                  onEscuchando={setEscuchando}
+                  vistaPrevia={vistaPrevia}
+                  onNueva={() => iniciarConsulta(1, null, 'urgencias')}
+                  onSalir={() => setFase('inicio')}
+                />
+              ) : <>
+              {hayModulos && rev && (
+                <p className={`revision-aviso ${rev.contenido_sin_validar ? 'sin-validar' : 'validado'}`} role="note">
+                  {rev.contenido_sin_validar
+                    ? 'Contenido de signos vitales, pruebas y plan sin validar clínicamente (modo demostración).'
+                    : `Caso validado por ${rev.revisado_por}.`}
+                </p>
+              )}
 
-                {tabConsulta === 'pruebas' && sesion.modulos?.pruebas && pruebasEstado && (
-                  <PruebasPanel
-                    catalogo={catalogoPruebas}
-                    estado={pruebasEstado}
-                    nivelId={sesion.nivel?.id}
-                    onPedir={solicitarPrueba}
-                    pidiendo={pidiendoPruebas}
-                  />
-                )}
-
-                <div className="actions">
-                  <button
-                    className="btn primary btn-terminar-consulta"
-                    onClick={() => setFase('diagnostico')}
-                    disabled={enviando || mensajes.length === 0}
-                  >
-                    Terminar y diagnosticar →
-                  </button>
-                </div>
-              </>
-            )}
-
-            {fase === 'diagnostico' && (
-              <form onSubmit={terminar} className="diag">
-                {necesitaPlan && (
-                  <p className="paso-cierre" aria-live="polite">
-                    Paso {pasoCierre} de 2 · {pasoCierre === 1 ? 'Diagnóstico' : 'Plan de tratamiento'}
-                  </p>
-                )}
-
-                {pasoCierre === 1 && (
-                  <>
-                    <h2>Conclusión diagnóstica</h2>
-                    <p className="diag-sub">
-                      {sesion?.nivel?.id === 3
-                        ? 'Nivel Avanzado: ingresa el diagnóstico de mayor sospecha y dos alternativas clínicas para tu diagnóstico diferencial.'
-                        : 'Ingresa el diagnóstico médico que sospechas tras la entrevista clínica.'}
-                    </p>
-
-                    <div className="form-group">
-                      <label htmlFor="dx-principal">
-                        <strong>Diagnóstico principal:</strong>
-                      </label>
-                      <input
-                        id="dx-principal"
-                        type="text"
-                        value={diagnostico}
-                        onChange={(e) => setDiagnostico(e.target.value)}
-                        maxLength={500}
-                        placeholder="Escribe el diagnóstico que sospechas…"
-                        autoFocus
-                        required
-                      />
-                    </div>
-
-                    {sesion?.nivel?.diferenciales_requeridos > 0 && (
-                      <div className="diferenciales-inputs-group">
-                        <h3>Diagnósticos diferenciales (obligatorios en Nivel Avanzado)</h3>
-                        <div className="form-group">
-                          <label htmlFor="dx-dif1">Diferencial 1:</label>
-                          <input
-                            id="dx-dif1"
-                            type="text"
-                            value={diferencial1}
-                            onChange={(e) => setDiferencial1(e.target.value)}
-                            maxLength={500}
-                            placeholder="Primer diagnóstico diferencial…"
-                            required
-                          />
-                        </div>
-                        <div className="form-group">
-                          <label htmlFor="dx-dif2">Diferencial 2:</label>
-                          <input
-                            id="dx-dif2"
-                            type="text"
-                            value={diferencial2}
-                            onChange={(e) => setDiferencial2(e.target.value)}
-                            maxLength={500}
-                            placeholder="Segundo diagnóstico diferencial…"
-                            required
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="actions">
-                      <button type="button" className="btn" onClick={() => setFase('chat')} disabled={cargando}>
-                        Volver al chat
+              {fase === 'chat' && (
+                <>
+                  {sesion.modulos?.pruebas && (
+                    <div className="tabs-consulta" role="tablist" aria-label="Secciones de la consulta">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tabConsulta === 'entrevista'}
+                        className={`tab ${tabConsulta === 'entrevista' ? 'activa' : ''}`}
+                        onClick={() => setTabConsulta('entrevista')}
+                      >
+                        Entrevista
                       </button>
                       <button
-                        className="btn primary"
-                        disabled={
-                          cargando ||
-                          !diagnostico.trim() ||
-                          (sesion?.nivel?.diferenciales_requeridos > 0 && (!diferencial1.trim() || !diferencial2.trim()))
-                        }
+                        type="button"
+                        role="tab"
+                        aria-selected={tabConsulta === 'pruebas'}
+                        className={`tab ${tabConsulta === 'pruebas' ? 'activa' : ''}`}
+                        onClick={() => setTabConsulta('pruebas')}
                       >
-                        {necesitaPlan
-                          ? 'Continuar al plan de tratamiento →'
-                          : cargando
-                            ? 'Evaluando desempeño…'
-                            : 'Entregar diagnóstico y ver evaluación'}
+                        Pruebas{pruebasEstado?.pruebas_usadas ? ` (${pruebasEstado.pruebas_usadas})` : ''}
                       </button>
                     </div>
-                  </>
-                )}
+                  )}
 
-                {pasoCierre === 2 && (
-                  <>
-                    <h2>Plan de tratamiento</h2>
-                    <p className="diag-sub">
-                      Indica qué harías con el paciente: disposición, medicamentos e indicaciones.
+                  {/* El chat se mantiene montado (solo oculto) para no perder el audio ni el desplazamiento */}
+                  <div hidden={tabConsulta !== 'entrevista'}>
+                    <Chat
+                      sessionId={sesion.session_id}
+                      mensajes={mensajes}
+                      enviando={enviando}
+                      onSend={enviar}
+                      sinEnvio={vistaPrevia}
+                      nombre={sesion.paciente.nombre}
+                      nivel={sesion.nivel}
+                      guiaCubierta={guiaCubierta}
+                      pista={pista}
+                      onPedirPista={solicitarPista}
+                      onCerrarPista={() => setPista(null)}
+                      cargandoPista={cargandoPista}
+                      onVozEstado={setAudioSonando}
+                      onEscuchando={setEscuchando}
+                    />
+                  </div>
+
+                  {tabConsulta === 'pruebas' && sesion.modulos?.pruebas && pruebasEstado && (
+                    <PruebasPanel
+                      catalogo={catalogoPruebas}
+                      estado={pruebasEstado}
+                      nivelId={sesion.nivel?.id}
+                      onPedir={solicitarPrueba}
+                      pidiendo={pidiendoPruebas}
+                    />
+                  )}
+
+                  <div className="actions">
+                    <button
+                      className="btn primary btn-terminar-consulta"
+                      onClick={() => setFase('diagnostico')}
+                      disabled={enviando || mensajes.length === 0}
+                    >
+                      Terminar y diagnosticar →
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {fase === 'diagnostico' && (
+                <form onSubmit={terminar} className="diag">
+                  {necesitaPlan && (
+                    <p className="paso-cierre" aria-live="polite">
+                      Paso {pasoCierre} de 2 · {pasoCierre === 1 ? 'Diagnóstico' : 'Plan de tratamiento'}
                     </p>
-                    <PlanForm formulario={formulario} plan={plan} onChange={setPlan} />
-                    <div className="actions">
-                      <button type="button" className="btn" onClick={() => setPasoCierre(1)} disabled={cargando}>
-                        ← Volver al diagnóstico
-                      </button>
-                      <button className="btn primary" disabled={cargando || !formulario}>
-                        {cargando ? 'Evaluando desempeño…' : 'Entregar y ver evaluación'}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </form>
-            )}
-            </>}
+                  )}
 
-            {fase === 'resultados' && resultado && (
-              <Results
-                r={resultado}
-                sessionId={sesion?.session_id}
-                diagnosticoEstudiante={diagnostico}
-                diferencialesEstudiante={diferencial1 && diferencial2 ? [diferencial1, diferencial2] : []}
-                desbloqueoNuevo={desbloqueoNuevo}
-                onNuevoMismoNivel={() => iniciarConsulta(sesion.nivel?.id)}
-                onCambiarNivel={() => setFase('inicio')}
-                onVerProgreso={() => setFase('progreso')}
-              />
-            )}
-          </section>
-        </main>
-      )}
-    </div>
+                  {pasoCierre === 1 && (
+                    <>
+                      <h2>Conclusión diagnóstica</h2>
+                      <p className="diag-sub">
+                        {sesion?.nivel?.id === 3
+                          ? 'Nivel Avanzado: ingresa el diagnóstico de mayor sospecha y dos alternativas clínicas para tu diagnóstico diferencial.'
+                          : 'Ingresa el diagnóstico médico que sospechas tras la entrevista clínica.'}
+                      </p>
+
+                      <div className="form-group">
+                        <label htmlFor="dx-principal">
+                          <strong>Diagnóstico principal:</strong>
+                        </label>
+                        <input
+                          id="dx-principal"
+                          type="text"
+                          value={diagnostico}
+                          onChange={(e) => setDiagnostico(e.target.value)}
+                          maxLength={500}
+                          placeholder="Escribe el diagnóstico que sospechas…"
+                          autoFocus
+                          required
+                        />
+                      </div>
+
+                      {sesion?.nivel?.diferenciales_requeridos > 0 && (
+                        <div className="diferenciales-inputs-group">
+                          <h3>Diagnósticos diferenciales (obligatorios en Nivel Avanzado)</h3>
+                          <div className="form-group">
+                            <label htmlFor="dx-dif1">Diferencial 1:</label>
+                            <input
+                              id="dx-dif1"
+                              type="text"
+                              value={diferencial1}
+                              onChange={(e) => setDiferencial1(e.target.value)}
+                              maxLength={500}
+                              placeholder="Primer diagnóstico diferencial…"
+                              required
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label htmlFor="dx-dif2">Diferencial 2:</label>
+                            <input
+                              id="dx-dif2"
+                              type="text"
+                              value={diferencial2}
+                              onChange={(e) => setDiferencial2(e.target.value)}
+                              maxLength={500}
+                              placeholder="Segundo diagnóstico diferencial…"
+                              required
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="actions">
+                        <button type="button" className="btn" onClick={() => setFase('chat')} disabled={cargando}>
+                          Volver al chat
+                        </button>
+                        <button
+                          className="btn primary"
+                          disabled={
+                            cargando ||
+                            !diagnostico.trim() ||
+                            (sesion?.nivel?.diferenciales_requeridos > 0 && (!diferencial1.trim() || !diferencial2.trim()))
+                          }
+                        >
+                          {necesitaPlan
+                            ? 'Continuar al plan de tratamiento →'
+                            : cargando
+                              ? 'Evaluando desempeño…'
+                              : 'Entregar diagnóstico y ver evaluación'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {pasoCierre === 2 && (
+                    <>
+                      <h2>Plan de tratamiento</h2>
+                      <p className="diag-sub">
+                        Indica qué harías con el paciente: disposición, medicamentos e indicaciones.
+                      </p>
+                      <PlanForm formulario={formulario} plan={plan} onChange={setPlan} />
+                      <div className="actions">
+                        <button type="button" className="btn" onClick={() => setPasoCierre(1)} disabled={cargando}>
+                          ← Volver al diagnóstico
+                        </button>
+                        <button className="btn primary" disabled={cargando || !formulario}>
+                          {cargando ? 'Evaluando desempeño…' : 'Entregar y ver evaluación'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </form>
+              )}
+              </>}
+
+              {fase === 'resultados' && resultado && (
+                <Results
+                  r={resultado}
+                  sessionId={sesion?.session_id}
+                  diagnosticoEstudiante={diagnostico}
+                  diferencialesEstudiante={diferencial1 && diferencial2 ? [diferencial1, diferencial2] : []}
+                  desbloqueoNuevo={desbloqueoNuevo}
+                  onNuevoMismoNivel={() => iniciarConsulta(sesion.nivel?.id)}
+                  onCambiarNivel={() => setFase('inicio')}
+                  onVerProgreso={() => setFase('progreso')}
+                />
+              )}
+            </section>
+          </main>
+        )}
+      </div>
+    </>
   )
 }
