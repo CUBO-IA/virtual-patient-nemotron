@@ -109,6 +109,10 @@ npm run dev
 |---|---|---|
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde está Ollama. |
 | `LLM_MODEL` | `qwen2.5:7b` | Modelo del paciente y del feedback. `qwen2.5:3b` es más rápido. |
+| `LLM_PROVIDER` | `ollama` | De dónde sale el modelo: `ollama` (local) u `openai` (cualquier API con el formato de OpenAI; ver abajo). |
+| `LLM_BASE_URL`, `LLM_API_KEY` | — | Solo con `openai`: URL de la API y su clave. La clave vive solo en el `.env` del servidor: no llega al navegador, ni a `/api/health`, ni a los mensajes de error. |
+| `LLM_EXTRA_BODY` | `{}` | Solo con `openai`: campos extra del cuerpo en JSON, p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5. |
+| `LLM_TIMEOUT`, `LLM_REINTENTOS`, `LLM_MAX_TOKENS_PARAM` | `120`, `2`, `max_tokens` | Solo con `openai`: espera máxima (s), reintentos ante 429/5xx y nombre del parámetro del límite de tokens (`max_completion_tokens` en algunas APIs). |
 | `NUM_CTX` | `2048` | Contexto. Con 6 GB de VRAM, 2048 mantiene el modelo casi entero en GPU. |
 | `RAG_ENABLED` | `false` | Activa las citas de guías clínicas. |
 | `EMBED_MODEL` | `bge-m3` | Modelo de embeddings (solo RAG). |
@@ -122,6 +126,24 @@ npm run dev
 | `SESIONES_DIR` | `.sesiones` | Carpeta donde se guardan (no se sube al repositorio). |
 | `SEGUIMIENTO_DEMO` | `false` | Activa pruebas, plan y control aunque el caso **no** esté validado. Solo para demostraciones: la interfaz muestra «Contenido sin validar clínicamente». |
 | `CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por el backend. |
+
+## Usar una API en lugar de Ollama
+
+La universidad (o quien instale la app) puede usar su propia API en vez de Ollama: la clave es suya y el costo también. Cualquier servicio con el formato de OpenAI sirve (Gemini, vLLM, llama.cpp, LM Studio, Azure OpenAI…). Ejemplo con [Gemini](https://ai.google.dev/gemini-api/docs/openai), en el `.env`:
+
+```
+LLM_PROVIDER=openai
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_API_KEY=pon-aqui-tu-clave
+LLM_MODEL=gemini-2.5-flash
+LLM_EXTRA_BODY={"reasoning_effort": "none"}
+```
+
+- Revisa en la documentación del proveedor el nombre vigente del modelo. Los modelos que «piensan» pueden gastar el límite de tokens razonando antes de contestar: `reasoning_effort: "none"` lo evita en Gemini 2.5 Flash (no se puede apagar en los Pro).
+- `iniciar.bat` no usa ni arranca Ollama con `LLM_PROVIDER=openai`. El RAG sigue necesitando Ollama con `bge-m3` (embeddings locales en CPU); sin Ollama, deja `RAG_ENABLED=false`.
+- Los prompts están afinados con `qwen2.5:7b`: al cambiar de modelo, revisa que el paciente no revele el diagnóstico y hable en español salvadoreño (`scripts/auditar_habla.py`).
+- Las conversaciones salen al proveedor: los casos y las personas son ficticios, pero no escribas datos reales de personas en el chat.
+- `/api/health` muestra `proveedor` y si el modelo aparece en la API; consulta `/models` (no gasta tokens) y recuerda el resultado 60 s.
 
 ## RAG con Docker (opcional)
 
