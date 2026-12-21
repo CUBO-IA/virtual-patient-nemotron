@@ -30,7 +30,7 @@ def test_sin_puntuacion_corta_palabra_completa_con_elipsis():
 
 def test_evaluar_no_pasa_guias_y_conserva_citas(monkeypatch):
     monkeypatch.setattr(config, "RAG_ENABLED", True)
-    cita = {"fuente":"guia.pdf", "fragmento":"SECRETO_DE_GUIA_123"}
+    cita = {"fuente":"guia.pdf", "fragmento":"SECRETO_DE_GUIA_123 sobre " + _caso()["diagnostico"], "pagina": 4}
     s = Session(id="f1", caso=_caso(), persona={"nombre":"Ana"}, mensajes=[{"role":"user","content":"¿Cuándo empezó?"}])
     async def fake_llm(messages, **kwargs):
         assert "SECRETO_DE_GUIA_123" not in str(messages)
@@ -53,7 +53,7 @@ def test_si_reintento_sigue_desviado_usa_feedback_determinista():
 def test_explicar_limpia_markdown():
     s = Session(id="f3", caso=_caso(), persona={"nombre":"Ana"}, result={})
     with patch("app.explicar.resolver", return_value={"titulo":"Prueba", "valoracion":"útil", "nota":None}), \
-         patch("app.explicar._fragmentos", new_callable=AsyncMock, return_value=[]), \
+         patch("app.crag.recuperar", new_callable=AsyncMock, return_value={"estado": "incorrecto", "fragmentos": []}), \
          patch("app.llm.chat_once", new_callable=AsyncMock, return_value="**Explicación clara para esta decisión.**"):
         result = asyncio.run(explicar.explicar(s, s.caso, "prueba", "x"))
     assert result["explicacion"] == "Explicación clara para esta decisión."
@@ -67,14 +67,13 @@ def test_citas_de_la_evaluacion_se_recortan_y_descartan_bibliografia(monkeypatch
 
     largo = "La diabetes se diagnostica con glucemia en ayunas. " * 40
     crudas = [
-        {"fuente": "dm2.pdf", "fragmento": largo, "distancia": 500.0},
-        {"fuente": "dm2.pdf", "fragmento": "Referencias 1. Goicoechea M, et al. Available from: http://x", "distancia": 520.0},
-        {"fuente": "dm2.pdf", "fragmento": "Segunda cita   con\n saltos y espacios.", "distancia": 540.0},
+        {"fuente": "dm2.pdf", "fragmento": largo},
+        {"fuente": "dm2.pdf", "fragmento": "Referencias 1. Goicoechea M, et al. Available from: http://x"},
+        {"fuente": "dm2.pdf", "fragmento": "Diabetes:   segunda cita con\n saltos."},
     ]
     monkeypatch.setattr(config, "RAG_ENABLED", True)
-    with patch("app.rag.consultar", new_callable=AsyncMock, return_value=crudas) as consulta:
-        citas = asyncio.run(evaluate._citas_relevantes({"guia_ref": "dm2", "diagnostico": "Diabetes"}, "diabetes"))
-    assert consulta.await_args.kwargs["max_distancia"] == config.RAG_MAX_DISTANCIA
-    assert len(citas) == 2 and all(set(c) == {"fuente", "fragmento"} for c in citas)
+    with patch("app.rag.consultar", new_callable=AsyncMock, return_value=crudas) :
+        citas = asyncio.run(evaluate._citas_relevantes({"guia_ref": "dm2", "diagnostico": "Diabetes"}))
+    assert len(citas) == 2 and all(set(c) == {"fuente", "pagina", "fragmento"} for c in citas)
     assert len(citas[0]["fragmento"]) <= evaluate.MAX_CHARS_CITA + 1 and citas[0]["fragmento"].endswith("…")
-    assert citas[1]["fragmento"] == "Segunda cita con saltos y espacios."
+    assert citas[1]["fragmento"] == "Diabetes: segunda cita con saltos."

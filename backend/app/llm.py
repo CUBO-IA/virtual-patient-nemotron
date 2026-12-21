@@ -1,8 +1,8 @@
-"""Cliente del modelo de lenguaje. Dos proveedores, elegidos con LLM_PROVIDER:
+"""Cliente del modelo de lenguaje. Proveedores, elegidos con LLM_PROVIDER (ver config.resolver_llm):
 
-- «ollama» (por defecto): Ollama local, `/api/chat`.
-- «openai»: cualquier API con el formato de OpenAI (`/chat/completions`): Gemini (su endpoint de compatibilidad),
-  vLLM, llama.cpp, LM Studio, Azure OpenAI… La URL y la clave las pone quien instala la app.
+- «ollama»: Ollama local, `/api/chat`.
+- «gemini», «openrouter» y «openai» (cualquier otra URL): APIs con el formato de OpenAI (`/chat/completions`).
+- «anthropic»: Claude, con su SDK oficial.
 
 El resto de la app solo usa `stream_chat`, `chat_once`, `health`, `calentar` y `LLMError`. La clave nunca se
 devuelve ni se escribe en los mensajes de error.
@@ -19,7 +19,8 @@ from . import config
 
 log = logging.getLogger(__name__)
 
-PROVEEDORES = ("ollama", "openai")
+_FORMATO_OPENAI = ("openai", "gemini", "openrouter")
+PROVEEDORES = ("ollama", "anthropic", *_FORMATO_OPENAI)
 _REINTENTABLES = {429, 500, 502, 503, 504}
 _HEALTH_TTL = 60.0  # segundos que se recuerda el estado de una API (consultarlo en cada carga gasta cuota)
 _health_cache: dict = {"hasta": 0.0, "valor": None, "clave": None}
@@ -30,18 +31,29 @@ class LLMError(Exception):
 
 
 def _es_openai() -> bool:
-    return config.LLM_PROVIDER == "openai"
+    return config.LLM_PROVIDER in _FORMATO_OPENAI
+
+
+def _es_anthropic() -> bool:
+    return config.LLM_PROVIDER == "anthropic"
+
+
+def _variable_clave() -> str:
+    return "LLM_API_KEY" if config.LLM_PROVIDER == "openai" else f"{config.LLM_PROVIDER.upper()}_API_KEY"
+
+
+def _error_proveedor() -> str:
+    return f"LLM_PROVIDER debe ser auto, {', '.join(PROVEEDORES)} (no «{config.LLM_PROVIDER}»)."
 
 
 def _verificar_configuracion() -> None:
     """Lanza LLMError con un mensaje claro si la configuración del proveedor no sirve."""
     if config.LLM_PROVIDER not in PROVEEDORES:
-        raise LLMError(f"LLM_PROVIDER debe ser «ollama» u «openai» (no «{config.LLM_PROVIDER}»).")
-    if _es_openai():
-        if not config.LLM_BASE_URL:
-            raise LLMError("Falta LLM_BASE_URL en el .env (p. ej. la URL de la API compatible con OpenAI).")
-        if not config.LLM_API_KEY:
-            raise LLMError("Falta LLM_API_KEY en el .env.")
+        raise LLMError(_error_proveedor())
+    if _es_openai() and not config.LLM_BASE_URL:
+        raise LLMError("Falta LLM_BASE_URL en el .env (p. ej. la URL de la API compatible con OpenAI).")
+    if config.LLM_PROVIDER != "ollama" and not config.LLM_API_KEY:
+        raise LLMError(f"Falta {_variable_clave()} en el .env.")
 
 
 # --------------------------------------------------------------------------- Ollama
@@ -93,7 +105,7 @@ def _payload_openai(messages: list[dict], stream: bool, temperature: float, num_
         "messages": _normalizar_mensajes(messages),
         "stream": stream,
         "temperature": temperature,
-        config.LLM_MAX_TOKENS_PARAM: num_predict,
+        config.LLM_MAX_TOKENS_PARAM: num_predict + config.LLM_MARGEN_TOKENS,
     }
     cuerpo.update(config.LLM_EXTRA_BODY)  # el operador puede ajustar o añadir campos (p. ej. reasoning_effort)
     return cuerpo
@@ -119,7 +131,7 @@ def _detalle_error(texto: str) -> str:
 def _error_http(status: int, cuerpo: str) -> LLMError:
     detalle = _detalle_error(cuerpo)
     if status in (401, 403):
-        return LLMError(f"La API rechazó la clave ({status}). Revisa LLM_API_KEY y los permisos de la cuenta. {detalle}".strip())
+        return LLMError(f"La API rechazó la clave ({status}). Revisa {_variable_clave()} y los permisos de la cuenta. {detalle}".strip())
     if status == 404:
         return LLMError(f"La API no encontró el modelo o la ruta ({status}). Revisa LLM_MODEL y LLM_BASE_URL. {detalle}".strip())
     if status == 429:
@@ -204,7 +216,7 @@ async def _chat_once_openai(messages: list[dict], temperature: float, num_predic
 
 async def _health_openai() -> dict:
     """Estado de la API: consulta `/models` (no gasta tokens) y lo recuerda 60 s para cuidar la cuota."""
-    base = {"proveedor": "openai", "modelo": config.LLM_MODEL}
+    base = {"proveedor": config.LLM_PROVIDER, "modelo": config.LLM_MODEL}
     try:
         _verificar_configuracion()
     except LLMError as e:
@@ -232,12 +244,107 @@ async def _health_openai() -> dict:
     return valor
 
 
+# --------------------------------------------------------------------------- Anthropic (Claude)
+
+def _cliente_anthropic():
+    import anthropic  # import local: solo hace falta con este proveedor
+
+    return anthropic.AsyncAnthropic(api_key=config.LLM_API_KEY, timeout=config.LLM_TIMEOUT, max_retries=config.LLM_REINTENTOS)
+
+
+def _payload_anthropic(messages: list[dict], num_predict: int) -> dict:
+    """Sin `temperature`: los modelos actuales de Claude la rechazan (400)."""
+    mensajes = _normalizar_mensajes(messages)
+    cuerpo = {
+        "model": config.LLM_MODEL,
+        "max_tokens": num_predict + config.LLM_MARGEN_TOKENS,
+        "messages": [m for m in mensajes if m["role"] != "system"],
+        "output_config": {"effort": "low"},  # chat y clasificación: respuestas cortas y rápidas
+        # Si un filtro de seguridad rechaza la petición, la API la repite sola con otro modelo de Claude.
+        "betas": ["server-side-fallback-2026-07-01"],
+        "fallbacks": "default",
+    }
+    sistema = "\n\n".join(m["content"] for m in mensajes if m["role"] == "system")
+    if sistema:
+        cuerpo["system"] = sistema
+    return cuerpo
+
+
+def _error_anthropic(e: Exception) -> LLMError:
+    import anthropic
+
+    if isinstance(e, anthropic.APIStatusError):
+        return _error_http(e.status_code, json.dumps(e.body) if isinstance(e.body, dict) else "")
+    return LLMError(f"No se pudo conectar con la API de Anthropic ({type(e).__name__}). Revisa la conexión a internet.")
+
+
+def _revisar_rechazo(mensaje) -> None:
+    if mensaje.stop_reason == "refusal":
+        raise LLMError("El modelo rechazó responder a esta petición. Reformula la pregunta.")
+
+
+async def _stream_anthropic(messages: list[dict], num_predict: int) -> AsyncIterator[str]:
+    import anthropic
+
+    try:
+        async with _cliente_anthropic() as cliente:
+            async with cliente.beta.messages.stream(**_payload_anthropic(messages, num_predict)) as stream:
+                async for pieza in stream.text_stream:
+                    yield pieza
+                _revisar_rechazo(await stream.get_final_message())
+    except anthropic.APIError as e:
+        raise _error_anthropic(e) from e
+
+
+async def _chat_once_anthropic(messages: list[dict], num_predict: int) -> str:
+    import anthropic
+
+    try:
+        async with _cliente_anthropic() as cliente:
+            r = await cliente.beta.messages.create(**_payload_anthropic(messages, num_predict))
+    except anthropic.APIError as e:
+        raise _error_anthropic(e) from e
+    _revisar_rechazo(r)
+    return "".join(b.text for b in r.content if b.type == "text").strip()
+
+
+async def _health_anthropic() -> dict:
+    """Consulta el modelo configurado (no gasta tokens) y recuerda el resultado 60 s."""
+    import anthropic
+
+    base = {"proveedor": "anthropic", "modelo": config.LLM_MODEL}
+    malo = {**base, "llm": False, "ollama": False, "modelo_disponible": False}
+    try:
+        _verificar_configuracion()
+    except LLMError as e:
+        return {**malo, "error": str(e)}
+    clave = ("anthropic", config.LLM_MODEL, True)
+    if _health_cache["valor"] is not None and _health_cache["clave"] == clave and time.monotonic() < _health_cache["hasta"]:
+        return _health_cache["valor"]
+    try:
+        async with _cliente_anthropic().with_options(timeout=5.0, max_retries=0) as cliente:
+            await cliente.models.retrieve(config.LLM_MODEL)
+        valor = {**base, "llm": True, "ollama": True, "modelo_disponible": True}
+    except anthropic.NotFoundError:
+        valor = {**base, "llm": True, "ollama": True, "modelo_disponible": False}
+    except anthropic.APIStatusError as e:
+        valor = {**malo, "error": str(_error_anthropic(e))}
+    except anthropic.APIError as e:
+        return {**malo, "error": str(_error_anthropic(e))}
+    _health_cache.update(valor=valor, clave=clave, hasta=time.monotonic() + _HEALTH_TTL)
+    return valor
+
+
 # --------------------------------------------------------------------------- interfaz pública
 
 async def stream_chat(messages: list[dict], temperature: float = 0.7, num_predict: int = 180) -> AsyncIterator[str]:
     _verificar_configuracion()
     if _es_openai():
         async for pieza in _stream_openai(messages, temperature, num_predict):
+            yield pieza
+        return
+    if _es_anthropic():
+        async for pieza in _stream_anthropic(messages, num_predict):
             yield pieza
         return
     timeout = httpx.Timeout(120.0, connect=5.0)
@@ -266,6 +373,8 @@ async def chat_once(messages: list[dict], temperature: float = 0.0, num_predict:
     _verificar_configuracion()
     if _es_openai():
         return await _chat_once_openai(messages, temperature, num_predict)
+    if _es_anthropic():
+        return await _chat_once_anthropic(messages, num_predict)
     timeout = httpx.Timeout(120.0, connect=5.0)
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -281,9 +390,11 @@ async def health() -> dict:
     """Estado del modelo de lenguaje. `ollama` se conserva como alias de `llm` (la interfaz antigua lo lee)."""
     if config.LLM_PROVIDER not in PROVEEDORES:
         return {"proveedor": config.LLM_PROVIDER, "modelo": config.LLM_MODEL, "llm": False, "ollama": False,
-                "modelo_disponible": False, "error": f"LLM_PROVIDER debe ser «ollama» u «openai» (no «{config.LLM_PROVIDER}»)."}
+                "modelo_disponible": False, "error": _error_proveedor()}
     if _es_openai():
         return await _health_openai()
+    if _es_anthropic():
+        return await _health_anthropic()
     try:
         async with httpx.AsyncClient(timeout=2.0) as client:
             r = await client.get(f"{config.OLLAMA_URL}/api/tags")

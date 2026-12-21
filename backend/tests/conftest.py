@@ -6,13 +6,19 @@ las pruebas que necesitan el modo demostración lo activan con su propia fixture
 """
 import pytest
 
-from app import config
+from app import config, crag, rag
 
 
 @pytest.fixture(autouse=True)
 def _config_aislada(monkeypatch):
     monkeypatch.setattr(config, "SEGUIMIENTO_DEMO", False)
     monkeypatch.setattr(config, "RAG_ENABLED", False)
+    monkeypatch.setattr(config, "CRAG_ENABLED", True)
+    monkeypatch.setattr(config, "EMBED_PROVIDER", "ollama")
+    monkeypatch.setattr(config, "LLM_PROVIDER", "ollama")
+    monkeypatch.setattr(config, "LLM_MARGEN_TOKENS", 0)
+    crag._cache.clear()
+    rag._guias.clear()
     monkeypatch.setattr(config, "AUTH_MODE", "off")
     monkeypatch.setattr(config, "ADMIN_EMAIL", "")
 
