@@ -12,7 +12,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
-from . import config, llm, prompts, rag, seguimiento, signos
+from . import config, crag, llm, prompts, seguimiento, signos
 from .sessions import Session
 from .texto import limpiar_texto_modelo
 
@@ -197,25 +197,15 @@ def _texto_modulos_para_llm(pruebas: dict | None, plan: dict | None) -> str:
 MAX_CHARS_CITA = 450
 
 
-async def _citas_relevantes(caso: dict, dx_estudiante: str) -> list[dict]:
-    """Fragmentos de guía para mostrar bajo la evaluación: solo los relevantes (umbral de distancia), sin
-    bibliografía y recortados. Los fragmentos crudos miden hasta ~2.800 caracteres de texto de PDF."""
-    from . import explicar  # import local: explicar usa rag/llm, no evaluate
-
-    crudas = await rag.consultar(
-        caso.get("guia_ref"), query=f"{caso['diagnostico']} {dx_estudiante}", top_k=3, max_distancia=config.RAG_MAX_DISTANCIA
-    )
+async def _citas_relevantes(caso: dict) -> list[dict]:
+    """Fragmentos de guía para mostrar bajo la evaluación, recortados. No van al prompt de la retroalimentación."""
     citas = []
-    for c in crudas or []:
-        frag = (c.get("fragmento") or "").strip()
-        if not frag or explicar._BIBLIOGRAFIA.search(frag):
-            continue
-        frag = re.sub(r"\s+", " ", frag)
+    for c in await crag.citas_del_diagnostico(caso):
+        frag = re.sub(r"\s+", " ", c["fragmento"]).strip()
         if len(frag) > MAX_CHARS_CITA:
-            corte = frag[:MAX_CHARS_CITA].rsplit(" ", 1)[0].rstrip(" ,;:-")
-            frag = corte + "…"
-        citas.append({"fuente": c.get("fuente", "Guía clínica"), "fragmento": frag})
-    return citas[:2]
+            frag = frag[:MAX_CHARS_CITA].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+        citas.append({"fuente": c.get("fuente", "Guía clínica"), "pagina": c.get("pagina"), "fragmento": frag})
+    return citas
 
 
 def _feedback_desviado(texto: str) -> bool:
@@ -377,7 +367,7 @@ async def evaluar(
     citas = []
     if config.RAG_ENABLED:
         try:
-            citas = await _citas_relevantes(caso, dx_estudiante)
+            citas = await _citas_relevantes(caso)
         except Exception:
             citas = []
 

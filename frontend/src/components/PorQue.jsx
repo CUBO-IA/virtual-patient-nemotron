@@ -53,7 +53,7 @@ export default function PorQue({ sessionId, tipo, id }) {
                   <summary>Fuentes ({datos.fuentes.length})</summary>
                   {datos.fuentes.map((f, i) => (
                     <blockquote key={i}>
-                      <strong>[{i + 1}] {f.fuente}</strong>
+                      <strong>[{i + 1}] {f.fuente}{f.pagina ? `, pág. ${f.pagina}` : ''}</strong>
                       <br />
                       {f.fragmento}
                     </blockquote>
@@ -72,7 +72,7 @@ export default function PorQue({ sessionId, tipo, id }) {
               <summary>Fuentes ({datos.fuentes.length})</summary>
               {datos.fuentes.map((f, i) => (
                 <blockquote key={i}>
-                  <strong>[{i + 1}] {f.fuente}</strong>
+                  <strong>[{i + 1}] {f.fuente}{f.pagina ? `, pág. ${f.pagina}` : ''}</strong>
                   <br />
                   {f.fragmento}
                 </blockquote>

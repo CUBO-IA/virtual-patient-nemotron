@@ -24,7 +24,7 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 REM Instala dependencias si faltan (tambien repara una instalacion que se interrumpio antes)
-.venv\Scripts\python.exe -c "import fastapi, edge_tts, chromadb, pypdf" >nul 2>&1
+.venv\Scripts\python.exe -c "import fastapi, edge_tts, chromadb, pypdf, anthropic" >nul 2>&1
 if errorlevel 1 (
     echo [INFO] Instalando dependencias de Python...
     .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
@@ -58,11 +58,11 @@ if not exist "frontend\node_modules" (
     cd ..
 )
 
-REM 6. Verificar Ollama (se omite si el modelo es una API: LLM_PROVIDER=openai en .env)
+REM 6. Verificar Ollama (se omite si el modelo es una API; ver LLM_PROVIDER y las claves en .env)
 set "LLM_PROVIDER=ollama"
-for /f "tokens=1,* delims==" %%a in ('findstr /b /i "LLM_PROVIDER=" .env') do set "LLM_PROVIDER=%%b"
-if /i "%LLM_PROVIDER%"=="openai" (
-    echo [INFO] Modelo por API compatible con OpenAI: no se usa Ollama. Revisa LLM_BASE_URL, LLM_API_KEY y LLM_MODEL en .env.
+for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "LLM_PROVIDER=%%a"
+if /i not "%LLM_PROVIDER%"=="ollama" (
+    echo [INFO] Modelo por API: %LLM_PROVIDER%. No se usa Ollama para conversar.
     goto :despues_de_ollama
 )
 echo [INFO] Verificando Ollama...

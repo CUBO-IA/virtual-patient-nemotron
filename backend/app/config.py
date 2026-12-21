@@ -39,29 +39,57 @@ def _json_env(nombre: str) -> dict:
     return valor
 
 
-# Proveedor del modelo de lenguaje: «ollama» (local, por defecto) u «openai» (cualquier API compatible con el
-# formato de OpenAI: Gemini, vLLM, llama.cpp, LM Studio, Azure OpenAI…). Con «openai» la clave la pone quien instala
-# la app (p. ej. la universidad) en el .env del servidor: nunca viaja al navegador ni se devuelve en /api/health.
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
-LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
-LLM_EXTRA_BODY = _json_env("LLM_EXTRA_BODY")  # campos extra del cuerpo, p. ej. {"reasoning_effort": "none"} (Gemini 2.5)
+# Proveedor del modelo de lenguaje. «auto» usa la primera clave que encuentre (Gemini, Anthropic, OpenRouter) y, si no
+# hay ninguna, Ollama local. «openai» es cualquier otra API con el formato de OpenAI (vLLM, LM Studio, Azure…).
+# Las claves viven en el .env del servidor: nunca viajan al navegador ni se devuelven en /api/health.
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+_APIS = {  # orden de preferencia de «auto»
+    "gemini": {"base": "https://generativelanguage.googleapis.com/v1beta/openai", "modelo": "gemini-3.8-flash",
+               "extra": {"reasoning_effort": "low"}},
+    "anthropic": {"base": "", "modelo": "claude-opus-5-6", "extra": {}},
+    "openrouter": {"base": OPENROUTER_BASE_URL, "modelo": "google/gemini-3.8-flash", "extra": {"reasoning": {"effort": "low"}}},
+}
+
+
+def resolver_llm(env) -> dict:
+    """Proveedor, URL, clave y modelo que se usarán según las variables de entorno."""
+    pedido = (env.get("LLM_PROVIDER") or "auto").strip().lower()
+    if pedido == "auto":
+        pedido = next((p for p in _APIS if (env.get(f"{p.upper()}_API_KEY") or "").strip()), "ollama")
+    if pedido in _APIS:
+        api, pre = _APIS[pedido], pedido.upper()
+        return {"proveedor": pedido, "base": api["base"], "clave": (env.get(f"{pre}_API_KEY") or "").strip(),
+                "modelo": (env.get(f"{pre}_MODEL") or "").strip() or api["modelo"], "extra": api["extra"], "margen": 2048}
+    return {"proveedor": pedido, "base": (env.get("LLM_BASE_URL") or "").strip().rstrip("/"),
+            "clave": (env.get("LLM_API_KEY") or "").strip(), "modelo": env.get("LLM_MODEL") or "qwen2.5:7b", "extra": {}, "margen": 0}
+
+
+_llm = resolver_llm(os.environ)
+LLM_PROVIDER = _llm["proveedor"]
+LLM_BASE_URL = _llm["base"]
+LLM_API_KEY = _llm["clave"]
+LLM_MODEL = _llm["modelo"]
+LLM_EXTRA_BODY = _json_env("LLM_EXTRA_BODY") or _llm["extra"]  # campos extra del cuerpo de la petición
+# Los modelos que «piensan» gastan parte del límite de tokens antes de contestar: sin margen, la respuesta sale cortada.
+LLM_MARGEN_TOKENS = int(os.getenv("LLM_MARGEN_TOKENS") or _llm["margen"])
 LLM_MAX_TOKENS_PARAM = os.getenv("LLM_MAX_TOKENS_PARAM", "max_tokens").strip() or "max_tokens"  # o max_completion_tokens
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
 LLM_REINTENTOS = int(os.getenv("LLM_REINTENTOS", "2"))  # ante 429/5xx de una API (no aplica a Ollama)
-LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:7b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
+# De dónde salen los embeddings: «ollama» u «openrouter». Hay que indexar y consultar con el mismo.
+EMBED_PROVIDER = os.getenv("EMBED_PROVIDER", "ollama").strip().lower()
+EMBED_MODEL_API = os.getenv("EMBED_MODEL_API", "baai/bge-m3")
 CHROMA_URL = os.getenv("CHROMA_URL", "http://localhost:8001").rstrip("/")
 RAG_ENABLED = os.getenv("RAG_ENABLED", "false").lower() in ("true", "1", "yes")
-# Distancia L2 máxima para considerar relevante un fragmento (medido con bge-m3: relevantes 480-640, ajenos > 700).
-RAG_MAX_DISTANCIA = float(os.getenv("RAG_MAX_DISTANCIA", "660"))
 # Los embeddings de las consultas corren en CPU: con 6 GB de VRAM, cargar bge-m3 en la GPU expulsaba a qwen2.5:7b y cada
 # respuesta posterior tenía que recargarlo (≈17 s por consulta en vez de ≈5 s). Pon EMBED_EN_CPU=false si tienes VRAM de sobra.
 EMBED_EN_CPU = os.getenv("EMBED_EN_CPU", "true").lower() in ("true", "1", "yes")
 # Al arrancar, carga los modelos en segundo plano para que la primera respuesta no tarde 10-20 s.
 CALENTAR_MODELOS = os.getenv("CALENTAR_MODELOS", "true").lower() in ("true", "1", "yes")
-# Candidatos más lejanos solo valen si contienen un término propio de la decisión (búsqueda híbrida).
-RAG_MAX_DISTANCIA_LEXICA = float(os.getenv("RAG_MAX_DISTANCIA_LEXICA", "780"))
+# Corrección del RAG (CRAG): el modelo califica lo encontrado y, si no basta, reformula y busca otra vez.
+# Con «false» solo se conservan los trozos que nombran la decisión o un sinónimo.
+CRAG_ENABLED = os.getenv("CRAG_ENABLED", "true").lower() in ("true", "1", "yes")
 GUIAS_DIR = DATA_DIR / "guias"
 NUM_CTX = int(os.getenv("NUM_CTX", "2048"))
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]

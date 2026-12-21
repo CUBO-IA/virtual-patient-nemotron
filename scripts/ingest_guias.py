@@ -1,150 +1,87 @@
-"""Script para ingesta de guías clínicas en Chroma (Fase 2)."""
+"""Indexa en Chroma las guías clínicas de data/guias/ (ver data/guias/README.md).
 
-import os
+El nombre del archivo es el `guia_ref` del caso. Un caso puede tener varias guías: `hipertension.pdf`,
+`hipertension__hearts.pdf`. Volver a ejecutarlo reemplaza los trozos de cada archivo.
+"""
+import asyncio
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
-import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIAS_DIR = ROOT / "data" / "guias"
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app import config, crag, rag  # noqa: E402
+from app.trocear import trocear  # noqa: E402
+
+EXTENSIONES = (".md", ".txt", ".pdf")
+LOTE = 100
 
 
-def _load_env():
-    env_path = ROOT / ".env"
-    if env_path.exists():
-        for line in env_path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip())
+def leer_paginas(archivo: Path) -> list[tuple[str, int]]:
+    if archivo.suffix.lower() != ".pdf":
+        return [(archivo.read_text(encoding="utf-8", errors="replace"), 1)]
+    import pypdf
+
+    paginas = [(p.extract_text() or "", n) for n, p in enumerate(pypdf.PdfReader(str(archivo)).pages, 1)]
+    return [(t, n) for t, n in paginas if t.strip()]
 
 
-_load_env()
-
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
-EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
-CHROMA_URL = os.getenv("CHROMA_URL", "http://localhost:8001").rstrip("/")
-
-
-def chunk_text(text: str, chunk_size: int = 500, overlap: int = 80) -> list[str]:
-    words = text.split()
-    if not words:
-        return []
-    chunks = []
-    step = max(1, chunk_size - overlap)
-    for i in range(0, len(words), step):
-        chunk = " ".join(words[i : i + chunk_size])
-        if chunk.strip():
-            chunks.append(chunk)
-    return chunks
-
-
-def extract_text_and_pages(file_path: Path) -> list[tuple[str, int]]:
-    suffix = file_path.suffix.lower()
-    if suffix in [".md", ".txt"]:
-        content = file_path.read_text(encoding="utf-8", errors="replace")
-        return [(content, 1)]
-    elif suffix == ".pdf":
-        try:
-            import pypdf
-            reader = pypdf.PdfReader(str(file_path))
-            pages = []
-            for idx, page in enumerate(reader.pages):
-                txt = page.extract_text() or ""
-                if txt.strip():
-                    pages.append((txt, idx + 1))
-            return pages
-        except ImportError:
-            print("Aviso: 'pypdf' no está instalado. Omitiendo archivo PDF:", file_path.name)
-            return []
-    return []
-
-
-def get_embedding(client: httpx.Client, text: str) -> list[float]:
-    resp = client.post(
-        f"{OLLAMA_URL}/api/embeddings",
-        json={"model": EMBED_MODEL, "prompt": text},
-        timeout=30.0,
-    )
-    resp.raise_for_status()
-    return resp.json()["embedding"]
-
-
-def main():
-    if not GUIAS_DIR.exists():
-        print(f"No existe el directorio de guías: {GUIAS_DIR}")
-        sys.exit(0)
-
-    # Buscar archivos .md, .txt, .pdf excluyendo README.md
-    files = [
-        f for f in GUIAS_DIR.iterdir()
-        if f.is_file() and f.suffix.lower() in [".md", ".txt", ".pdf"] and f.name.lower() != "readme.md"
-    ]
-
-    if not files:
-        print("No se encontraron documentos (.md, .txt, .pdf) en data/guias/ para ingerir.")
-        print("Coloca documentos clínicos oficiales nombrados según su 'guia_ref' (ej. dengue.md).")
-        sys.exit(0)
-
-    import chromadb
-
-    u = urlparse(CHROMA_URL)
-    host = u.hostname or "localhost"
-    port = u.port or 8001
-    try:
-        chroma_client = chromadb.HttpClient(host=host, port=port)
-    except Exception as e:
-        print(f"Error conectando a Chroma en {CHROMA_URL}: {e}")
-        print("Asegúrate de que Chroma esté ejecutándose (ej. 'docker compose up -d chroma').")
-        sys.exit(1)
-
-    collection = chroma_client.get_or_create_collection(name="guias")
-
-    with httpx.Client() as http_client:
-        total_chunks = 0
-        for f in files:
-            enfermedad = f.stem  # nombre sin extensión = guia_ref
-            fuente = f.name
-            print(f"Procesando '{f.name}' para enfermedad '{enfermedad}'...")
-
-            pages = extract_text_and_pages(f)
-            chunks_to_insert = []
-            metadatas = []
-            ids = []
-
-            for page_text, page_num in pages:
-                chunks = chunk_text(page_text)
-                for c_idx, chunk in enumerate(chunks):
-                    chunks_to_insert.append(chunk)
-                    metadatas.append({
-                        "fuente": fuente,
-                        "enfermedad": enfermedad,
-                        "pagina": page_num,
-                    })
-                    ids.append(f"{enfermedad}_{page_num}_{c_idx}")
-
-            if not chunks_to_insert:
-                print(f"  Sin texto extraíble en {f.name}")
+def preparar(archivo: Path) -> list[dict]:
+    """Trozos del archivo listos para indexar, sin bibliografía."""
+    trozos = []
+    for texto, pagina in leer_paginas(archivo):
+        for i, (seccion, trozo) in enumerate(trocear(texto)):
+            if crag.es_bibliografia(trozo):
                 continue
+            trozos.append({
+                "id": f"{archivo.stem}_{pagina}_{i}",
+                "texto": trozo,
+                "meta": {"fuente": archivo.name, "enfermedad": archivo.stem.split("__")[0], "pagina": pagina, "seccion": seccion},
+            })
+    return trozos
 
-            print(f"  Generando embeddings para {len(chunks_to_insert)} fragmentos con Ollama ({EMBED_MODEL})...")
-            embeddings = []
-            for chunk in chunks_to_insert:
-                emb = get_embedding(http_client, chunk)
-                embeddings.append(emb)
 
-            collection.upsert(
-                ids=ids,
-                embeddings=embeddings,
-                documents=chunks_to_insert,
-                metadatas=metadatas,
-            )
-            total_chunks += len(chunks_to_insert)
-            print(f"  Ingeridos {len(chunks_to_insert)} fragmentos de {f.name}.")
+async def _vectores(trozos: list[dict]) -> list[list[float]]:
+    vectores = []
+    for t in trozos:
+        vec = await rag.embed_query(f"{t['meta']['seccion']}. {t['texto']}" if t["meta"]["seccion"] else t["texto"])
+        if vec is None:
+            raise RuntimeError("No se pudieron generar los embeddings. Revisa EMBED_PROVIDER y que Ollama tenga bge-m3.")
+        vectores.append(vec)
+    return vectores
 
-        print(f"\nIngesta completa: {total_chunks} fragmentos indexados en la colección 'guias'.")
+
+def main() -> int:
+    archivos = sorted(f for f in config.GUIAS_DIR.glob("*") if f.suffix.lower() in EXTENSIONES and f.name.lower() != "readme.md")
+    if not archivos:
+        print("No hay guías (.md, .txt, .pdf) en data/guias/. Nómbralas según su «guia_ref» (p. ej. dengue.pdf).")
+        return 0
+    try:
+        coleccion = rag.cliente_chroma().get_or_create_collection(name=rag.COLECCION)
+    except Exception as e:
+        print(f"No se pudo conectar con Chroma en {config.CHROMA_URL}: {e}\nEjecuta antes: docker compose up -d chroma")
+        return 1
+    total = 0
+    for archivo in archivos:
+        trozos = preparar(archivo)
+        if not trozos:
+            print(f"{archivo.name}: sin texto que se pueda leer (¿es un escaneo?).")
+            continue
+        print(f"{archivo.name}: {len(trozos)} trozos, generando embeddings…")
+        try:
+            vectores = asyncio.run(_vectores(trozos))
+        except RuntimeError as e:
+            print(e)
+            return 1
+        coleccion.delete(where={"fuente": archivo.name})
+        for i in range(0, len(trozos), LOTE):
+            lote = trozos[i: i + LOTE]
+            coleccion.add(ids=[t["id"] for t in lote], embeddings=vectores[i: i + LOTE],
+                          documents=[t["texto"] for t in lote], metadatas=[t["meta"] for t in lote])
+        total += len(trozos)
+    print(f"Listo: {total} trozos en la colección «{rag.COLECCION}». Reinicia el backend si estaba abierto.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

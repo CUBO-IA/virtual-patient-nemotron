@@ -1,25 +1,15 @@
 """Explicación «¿Por qué?» de una decisión clínica, apoyada en guías (RAG).
 
-Solo se usa tras /finish. El modelo redacta únicamente a partir de fragmentos recuperados;
-si no hay fragmentos relevantes, se devuelve solo la nota escrita en el caso.
+Solo se usa tras /finish. `crag.py` busca los fragmentos y descarta los que no hablan de la decisión; si no queda
+ninguno, el modelo razona en general, sin citas.
 """
 import re
 
-from . import config, llm, prompts, rag, seguimiento
+from . import crag, llm, prompts, seguimiento
 from .texto import limpiar_texto_modelo
 from .sessions import Session
 
 TIPOS = ("prueba", "medicamento", "indicacion", "disposicion")
-MAX_FRAGMENTO = 900
-_GENERICAS = {"oral", "prueba", "completo", "completa", "cuantitativa", "manejo", "estudio", "tratamiento", "ambulatorio", "hogar", "unidad", "salud"}
-
-
-def rag_norm(t: str) -> str:
-    import unicodedata
-    t = unicodedata.normalize("NFD", t.lower())
-    return "".join(c for c in t if unicodedata.category(c) != "Mn")
-_BIBLIOGRAFIA = re.compile(r"lecturas recomendadas|referencias|bibliograf|available from|doi\.org|https?://|cochrane database|\bet al\b", re.I)
-
 
 _DOSIS = re.compile(r"\s*\d[\d.,/\- ]*\s*(mg|mcg|g|ml|ui|%)\b[^()+;]*", re.I)
 
@@ -27,33 +17,6 @@ _DOSIS = re.compile(r"\s*\d[\d.,/\- ]*\s*(mg|mcg|g|ml|ui|%)\b[^()+;]*", re.I)
 def sin_dosis(titulo: str) -> str:
     """Nombre sin la dosis («Enalapril 20 mg» → «Enalapril»): el modelo no debe razonar sobre dosis."""
     return re.sub(r"\s{2,}", " ", _DOSIS.sub(" ", titulo)).strip(" ,;/")
-
-
-def _terminos(titulo: str) -> list[str]:
-    """Raíces (6 letras) de las palabras propias del título de la decisión."""
-    out = []
-    for w in re.findall(r"[a-zñ]+", rag_norm(titulo)):
-        if len(w) >= 5 and w not in _GENERICAS:
-            out.append(w[:6])
-    return out
-
-
-def _elegir(candidatos: list[dict], titulo: str, maximo: int = 3) -> list[dict]:
-    """Búsqueda híbrida: primero los fragmentos que nombran la decisión; luego los semánticamente cercanos."""
-    terminos = _terminos(titulo)
-    lexicos = [c for c in candidatos if any(t in rag_norm(c["fragmento"]) for t in terminos)]
-    cercanos = [c for c in candidatos if c.get("distancia", 0) <= config.RAG_MAX_DISTANCIA and c not in lexicos]
-    return (lexicos + cercanos)[:maximo]
-
-
-def _recorte(texto: str, titulo: str) -> str:
-    """Recorta el fragmento alrededor del primer término propio de la decisión (si lo hay)."""
-    if len(texto) <= MAX_FRAGMENTO:
-        return texto
-    bajo = rag_norm(texto)
-    pos = min((bajo.find(t) for t in _terminos(titulo) if t in bajo), default=-1)
-    ini = max(0, pos - MAX_FRAGMENTO // 3) if pos >= 0 else 0
-    return texto[ini: ini + MAX_FRAGMENTO]
 
 
 def resolver(caso: dict, resultado: dict, tipo: str, item_id: str) -> dict | None:
@@ -86,20 +49,6 @@ def resolver(caso: dict, resultado: dict, tipo: str, item_id: str) -> dict | Non
     return None
 
 
-async def _fragmentos(caso: dict, info: dict) -> list[dict]:
-    """Fragmentos de guía relevantes para la decisión (vacío si el RAG está apagado o nada es relevante)."""
-    if not config.RAG_ENABLED:
-        return []
-    consulta = f"{info['titulo']} {caso['diagnostico']}"
-    try:
-        candidatos = await rag.consultar(caso.get("guia_ref"), consulta, top_k=6, max_distancia=config.RAG_MAX_DISTANCIA_LEXICA)
-    except Exception:
-        return []
-    candidatos = [c for c in candidatos if not _BIBLIOGRAFIA.search(c["fragmento"])]
-    return [{"fuente": f["fuente"], "fragmento": _recorte(f["fragmento"], info["titulo"])}
-            for f in _elegir(candidatos, info["titulo"])]
-
-
 async def explicar(session: Session, caso: dict, tipo: str, item_id: str) -> dict | None:
     """Explica una decisión. Origen: «guia» (apoyada en fragmentos), «ia» (razonamiento general del modelo,
     sin guía) o «caso» (el modelo no estuvo disponible: solo queda la nota escrita en el caso)."""
@@ -112,7 +61,7 @@ async def explicar(session: Session, caso: dict, tipo: str, item_id: str) -> dic
     }
 
     # 1) Con guía: el modelo redacta solo a partir de los fragmentos.
-    frags = await _fragmentos(caso, info)
+    frags = (await crag.recuperar(caso.get("guia_ref"), caso["diagnostico"], item_id, sin_dosis(info["titulo"])))["fragmentos"]
     if frags:
         try:
             texto = (await llm.chat_once([

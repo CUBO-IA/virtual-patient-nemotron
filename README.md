@@ -5,7 +5,7 @@ Simulador de entrevistas clínicas para estudiantes de medicina. El estudiante c
 > **Casos ficticios, solo para práctica educativa. No sustituye consejo ni diagnóstico médico.**
 
 - Las personas salen de **Nemotron-Personas-El-Salvador** (NVIDIA): sexo, edad, ocupación, zona y nivel educativo reales de la distribución del país.
-- El modelo de lenguaje corre **en tu computadora** con Ollama. No hay APIs de pago ni claves.
+- El modelo de lenguaje usa la API cuya clave pongas en `.env` (Gemini, Anthropic u OpenRouter). Sin claves, corre **en tu computadora** con Ollama.
 - Docker es **opcional**: solo se usa para el RAG de guías clínicas (citas en la evaluación).
 
 ## Qué hace
@@ -108,17 +108,19 @@ npm run dev
 | Variable | Por defecto | Qué hace |
 |---|---|---|
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde está Ollama. |
-| `LLM_MODEL` | `qwen2.5:7b` | Modelo del paciente y del feedback. `qwen2.5:3b` es más rápido. |
-| `LLM_PROVIDER` | `ollama` | De dónde sale el modelo: `ollama` (local) u `openai` (cualquier API con el formato de OpenAI; ver abajo). |
-| `LLM_BASE_URL`, `LLM_API_KEY` | — | Solo con `openai`: URL de la API y su clave. La clave vive solo en el `.env` del servidor: no llega al navegador, ni a `/api/health`, ni a los mensajes de error. |
+| `LLM_MODEL` | `qwen2.5:7b` | Modelo local (Ollama) o el de `openai`. `qwen2.5:3b` es más rápido. |
+| `LLM_PROVIDER` | `auto` | `auto` usa la primera clave que encuentre (Gemini, Anthropic, OpenRouter) y, sin claves, `ollama`. También se puede fijar: `gemini`, `anthropic`, `openrouter`, `ollama` u `openai` (otra API con ese formato). |
+| `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | — | Claves. Viven solo en el `.env` del servidor: no llegan al navegador, ni a `/api/health`, ni a los mensajes de error. |
+| `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `OPENROUTER_MODEL` | `gemini-3.8-flash`, `claude-opus-5-6`, `google/gemini-3.8-flash` | Modelo de cada API. |
+| `LLM_BASE_URL`, `LLM_API_KEY` | — | Solo con `openai`: URL de la API y su clave. |
 | `LLM_EXTRA_BODY` | `{}` | Solo con `openai`: campos extra del cuerpo en JSON, p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5. |
 | `LLM_TIMEOUT`, `LLM_REINTENTOS`, `LLM_MAX_TOKENS_PARAM` | `120`, `2`, `max_tokens` | Solo con `openai`: espera máxima (s), reintentos ante 429/5xx y nombre del parámetro del límite de tokens (`max_completion_tokens` en algunas APIs). |
 | `NUM_CTX` | `2048` | Contexto. Con 6 GB de VRAM, 2048 mantiene el modelo casi entero en GPU. |
 | `RAG_ENABLED` | `false` | Activa las citas de guías clínicas. |
+| `EMBED_PROVIDER` | `ollama` | Embeddings del RAG: `ollama` (local) u `openrouter` (el mismo `bge-m3`, con `OPENROUTER_API_KEY`). |
 | `EMBED_MODEL` | `bge-m3` | Modelo de embeddings (solo RAG). |
 | `EMBED_EN_CPU` | `true` | Los embeddings del RAG corren en CPU para no expulsar al modelo de lenguaje de una GPU de 6 GB (sin esto, cada consulta con RAG recarga el 7B: ≈17 s en vez de ≈5 s). |
-| `RAG_MAX_DISTANCIA` | `660` | Distancia máxima para considerar relevante un fragmento de guía (citas y «¿Por qué?»). |
-| `RAG_MAX_DISTANCIA_LEXICA` | `780` | Igual, pero para fragmentos que nombran la decisión (búsqueda híbrida del «¿Por qué?»). |
+| `CRAG_ENABLED` | `true` | El modelo revisa los fragmentos antes de citarlos y, si no sirven, reformula la búsqueda. Con `false` solo se cita lo que nombra la decisión. |
 | `CHROMA_URL` | `http://localhost:8001` | Dónde está Chroma (solo RAG). |
 | `PENALIZACION_PISTA` | `0.5` | Puntos que resta cada pista. |
 | `SESIONES_TTL_HORAS` | `24` | Cuántas horas se conserva en disco una consulta guardada. |
@@ -127,27 +129,36 @@ npm run dev
 | `SEGUIMIENTO_DEMO` | `false` | Activa pruebas, plan y control aunque el caso **no** esté validado. Solo para demostraciones: la interfaz muestra «Contenido sin validar clínicamente». |
 | `CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por el backend. |
 
-## Usar una API en lugar de Ollama
+## Modelo: APIs o todo local
 
-La universidad (o quien instale la app) puede usar su propia API en vez de Ollama: la clave es suya y el costo también. Cualquier servicio con el formato de OpenAI sirve (Gemini, vLLM, llama.cpp, LM Studio, Azure OpenAI…). Ejemplo con [Gemini](https://ai.google.dev/gemini-api/docs/openai), en el `.env`:
+Pon **una** clave en `.env` y reinicia el backend; no hace falta nada más:
 
 ```
-LLM_PROVIDER=openai
-LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-LLM_API_KEY=pon-aqui-tu-clave
-LLM_MODEL=gemini-2.5-flash
-LLM_EXTRA_BODY={"reasoning_effort": "none"}
+GEMINI_API_KEY=pon-aqui-tu-clave
 ```
 
-- Revisa en la documentación del proveedor el nombre vigente del modelo. Los modelos que «piensan» pueden gastar el límite de tokens razonando antes de contestar: `reasoning_effort: "none"` lo evita en Gemini 2.5 Flash (no se puede apagar en los Pro).
-- `iniciar.bat` no usa ni arranca Ollama con `LLM_PROVIDER=openai`. El RAG sigue necesitando Ollama con `bge-m3` (embeddings locales en CPU); sin Ollama, deja `RAG_ENABLED=false`.
+| Proveedor | Clave | Modelo por defecto |
+|---|---|---|
+| [Gemini](https://ai.google.dev/gemini-api/docs/openai) | `GEMINI_API_KEY` | `gemini-3.8-flash` |
+| [Anthropic](https://platform.claude.com/docs) | `ANTHROPIC_API_KEY` | `claude-opus-5-6` (exige retención de datos de 30 días) |
+| [OpenRouter](https://openrouter.ai/docs) | `OPENROUTER_API_KEY` | `google/gemini-3.8-flash` |
+| Ollama, todo local | ninguna | `qwen2.5:7b` |
+
+- Con varias claves se usa la primera de la tabla; para elegir otra, fija `LLM_PROVIDER`. Para trabajar todo local aunque haya claves: `LLM_PROVIDER=ollama`.
+- Cualquier otro servicio con el formato de OpenAI (vLLM, llama.cpp, LM Studio, Azure OpenAI…) funciona con `LLM_PROVIDER=openai`, `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`.
+- El costo de la API lo paga el dueño de la clave. Revisa en la documentación del proveedor el nombre vigente del modelo.
+- `iniciar.bat` no arranca Ollama si el modelo es una API. Los embeddings del RAG siguen usando Ollama con `bge-m3`, salvo con `EMBED_PROVIDER=openrouter`; sin embeddings, el RAG busca solo por palabras.
 - Los prompts están afinados con `qwen2.5:7b`: al cambiar de modelo, revisa que el paciente no revele el diagnóstico y hable en español salvadoreño (`scripts/auditar_habla.py`).
 - Las conversaciones salen al proveedor: los casos y las personas son ficticios, pero no escribas datos reales de personas en el chat.
-- `/api/health` muestra `proveedor` y si el modelo aparece en la API; consulta `/models` (no gasta tokens) y recuerda el resultado 60 s.
+- `/api/health` muestra `proveedor` y si el modelo aparece en la API; el resultado se recuerda 60 s.
 
 ## RAG con Docker (opcional)
 
-Sirve para que la evaluación cite guías clínicas reales. Sin documentos en `data/guias/`, el RAG no devuelve citas.
+Sirve para que la evaluación cite guías clínicas reales, con su página. Sin documentos en `data/guias/`, el RAG no devuelve citas.
+
+Antes de citar, el sistema corrige la búsqueda (CRAG): el modelo califica cada fragmento, descarta los que no hablan de la decisión y, si ninguno sirve, reformula y busca una vez más. Si la guía no respalda la decisión, no cita nada. Nunca busca en internet.
+
+**Si ya tenías guías indexadas, vuelve a ejecutar la ingesta:** los fragmentos ahora se guardan en otra colección.
 
 ```powershell
 # 1. Modelo de embeddings (≈1,2 GB)
@@ -158,6 +169,7 @@ docker compose up -d chroma
 
 # 3. Coloca guías públicas o de licencia abierta en data/guias/
 #    El nombre del archivo debe ser el guia_ref del caso: dengue.md, erc.pdf, dm2.txt ...
+#    Varias guías para un caso: hipertension.pdf, hipertension__hearts.pdf
 #    (ver data/guias/README.md)
 
 # 4. Indexar

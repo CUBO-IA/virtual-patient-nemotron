@@ -1,6 +1,8 @@
 """Pruebas de integración de RAG (Fase 2) y degradación elegante."""
 
 import asyncio
+
+import pytest
 from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
@@ -38,8 +40,8 @@ def test_finish_con_chroma_simulado_llena_citas():
     session.mensajes = [{"role": "user", "content": "¿Tiene fiebre o sangre?"}]
 
     fake_citas = [
-        {"fuente": "guia_minsal_dengue.pdf", "fragmento": "El dengue con signos de alarma requiere monitoreo constante."},
-        {"fuente": "ops_dengue_2024.md", "fragmento": "Signos de alarma: dolor abdominal intenso y sangrado de mucosas."},
+        {"fuente": "guia_minsal_dengue.pdf", "pagina": 8, "fragmento": "El dengue con signos de alarma requiere monitoreo constante."},
+        {"fuente": "ops_dengue_2024.md", "pagina": 1, "fragmento": "Signos de alarma del dengue: dolor abdominal intenso y sangrado de mucosas."},
     ]
 
     with patch("app.config.RAG_ENABLED", True), \
@@ -126,7 +128,7 @@ def test_embeddings_van_a_cpu_para_no_expulsar_al_modelo_de_lenguaje(monkeypatch
 
     monkeypatch.setattr(config, "EMBED_EN_CPU", True)
     with patch("app.rag.httpx.AsyncClient", Cliente):
-        assert asyncio.run(rag.embed_query("hola")) == [0.1, 0.2]
+        assert asyncio.run(rag.embed_query("hola")) == pytest.approx([0.447, 0.894], abs=0.001)
     assert capturado["options"] == {"num_gpu": 0} and capturado["keep_alive"] == "30m"
     monkeypatch.setattr(config, "EMBED_EN_CPU", False)
     capturado.clear()

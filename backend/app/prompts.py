@@ -328,6 +328,31 @@ def user_feedback(caso: dict, dx_estudiante: str, correcto: bool, cumplidos: lis
     )
 
 
+SYSTEM_JUEZ = (
+    "Eres un revisor que decide si fragmentos de guías clínicas sirven para explicar una decisión. Califica cada fragmento: "
+    "2 = habla de forma explícita de esa decisión (la prueba, el medicamento, su grupo farmacológico o la indicación) en este tema; "
+    "1 = es del mismo tema, pero no habla de esa decisión; 0 = no tiene relación. "
+    "No supongas nada que el fragmento no diga. Responde solo con un objeto JSON con el número de cada fragmento y su nota, "
+    'por ejemplo: {"1": 2, "2": 0, "3": 1}'
+)
+
+
+def user_juez(diagnostico: str, titulo: str, claves: list[str], fragmentos: list[str]) -> str:
+    otros = [c for c in claves if c != titulo]
+    partes = [f"Diagnóstico: {diagnostico}", f"Decisión: {titulo}"]
+    if otros:
+        partes.append(f"También puede aparecer como: {', '.join(otros)}")
+    partes += [f"[{i}] {f}" for i, f in enumerate(fragmentos, 1)]
+    return "\n".join(partes)
+
+
+SYSTEM_REFORMULAR = (
+    "Ayudas a buscar una decisión médica en una guía clínica que quizá la nombra de otra manera. Escribe de 3 a 5 términos en español "
+    "que nombren esa misma decisión: sinónimos, abreviatura, grupo farmacológico o lo que mide la prueba. "
+    "No escribas el nombre de la enfermedad ni términos generales. Responde solo con los términos, separados por comas, sin explicar."
+)
+
+
 SYSTEM_EXPLICAR = (
     "Eres un docente de medicina que explica a un estudiante, en español y en un máximo de 4 frases, "
     "por qué una decisión clínica fue adecuada o no. Usa EXCLUSIVAMENTE los fragmentos de guías numerados que se te dan "

@@ -8,3 +8,5 @@ edge-tts>=7.3.1
 chromadb-client>=1.5.0
 # Lectura de guías clínicas en PDF para scripts/ingest_guias.py
 pypdf>=4.0
+# Solo con LLM_PROVIDER=anthropic (Claude)
+anthropic>=1.0
