@@ -285,8 +285,8 @@ Pensado para quien solo necesita **ver o editar la interfaz** (diseño, textos, 
 
 - Aparece la insignia «Vista previa» y un banner azul con el motivo y un botón **Reintentar conexión**.
 - Se puede recorrer **todo**: selector de niveles, ficha del paciente, pestaña de pruebas, plan de tratamiento, resultados y progreso. También funcionan las pistas.
-- **Solo se bloquea el envío de mensajes:** el campo de texto y el micrófono quedan desactivados.
-- El chat muestra dos mensajes de **ejemplo** (marcados «ejemplo», que no se envían ni cuentan como preguntas), para ver cómo se ven las burbujas. «Terminar y diagnosticar» queda habilitado.
+- El paciente espera a que le hablen, igual que con el modelo. El campo trae escrito un saludo de **ejemplo**: al pulsar «Enviar», el paciente responde con su motivo de consulta (marcados «ejemplo», no se envían ni cuentan como preguntas) y se habilita «Terminar y diagnosticar».
+- **Solo se bloquea escribir otros mensajes:** después del saludo, el campo de texto y el micrófono quedan desactivados.
 - La evaluación funciona igual, con la retroalimentación automática en lugar de la del modelo.
 
 Cómo arrancarlo en un equipo sin Ollama: `iniciar.bat` (avisa y sigue), o a mano el backend y el frontend como en [Ejecución manual](#ejecución-manual). Las voces y los avatares siguen necesitando internet.

@@ -73,6 +73,7 @@ export default function EscenaConsulta({
   enviando,
   escribiendo,
   bloqueado,
+  soloSaludo,
   onTocar,
   sonando,
   onEscuchar,
@@ -159,7 +160,9 @@ export default function EscenaConsulta({
             )}
           </div>
         ) : (
-          <p className="esc-ayuda">Saluda y haz tu primera pregunta. También puedes tocar una parte del cuerpo del paciente.</p>
+          <p className="esc-ayuda">
+            {soloSaludo ? 'El paciente espera. Pulsa «Enviar» para saludarlo.' : 'Saluda y haz tu primera pregunta. También puedes tocar una parte del cuerpo del paciente.'}
+          </p>
         )}
       </div>
 

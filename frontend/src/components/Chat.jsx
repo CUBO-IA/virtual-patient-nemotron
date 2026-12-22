@@ -25,6 +25,7 @@ export default function Chat({
   onVozEstado,
   onEscuchando,
   sinEnvio = false, // vista previa: sin modelo de lenguaje no se envían mensajes
+  saludoEjemplo = '', // vista previa: saludo ya escrito que el estudiante envía para que el paciente hable
   escena = null, // vista de escritorio: datos del paciente y del consultorio; sin ella, el chat de siempre
   mensajeBloqueo = null, // p. ej. «Se acabó el tiempo»: el chat se cierra y se muestra este texto
 }) {
@@ -178,6 +179,11 @@ export default function Chat({
 
   function enviar(e) {
     e.preventDefault()
+    if (saludoEjemplo) {
+      desbloquearAudioNavegador()
+      onSend(saludoEjemplo)
+      return
+    }
     const t = (texto || provisional).trim()
     if (!t || enviando || limiteAlcanzado || sinEnvio || mensajeBloqueo || faltaPregunta) return
     desbloquearAudioNavegador()
@@ -206,7 +212,7 @@ export default function Chat({
     <div className="mensajes" aria-live={escena ? 'off' : 'polite'}>
       {mensajes.length === 0 && (
         <p className="vacio">
-          El paciente espera. Empieza la entrevista con un saludo y tu primera pregunta.
+          {saludoEjemplo ? 'El paciente espera. Pulsa «Enviar» para saludarlo.' : 'El paciente espera. Empieza la entrevista con un saludo y tu primera pregunta.'}
         </p>
       )}
       {mensajes.map((m, i) => (
@@ -315,6 +321,7 @@ export default function Chat({
             enviando={enviando}
             escribiendo={Boolean(texto || provisional)}
             bloqueado={bloqueado}
+            soloSaludo={Boolean(saludoEjemplo)}
             onTocar={preguntarPor}
             sonando={reproduciendoIdx !== null && reproduciendoIdx === mensajes.length - 1}
             onEscuchar={() => reproducirAudio(mensajes[mensajes.length - 1].voz || mensajes[mensajes.length - 1].content, mensajes.length - 1)}
@@ -355,7 +362,7 @@ export default function Chat({
           <input
             ref={entradaRef}
             aria-label="Tu pregunta al paciente"
-            value={texto || provisional}
+            value={saludoEjemplo || texto || provisional}
             onChange={(e) => {
               setTexto(e.target.value)
               setProvisional('')
@@ -420,7 +427,7 @@ export default function Chat({
               <i className="bi bi-lightbulb" /> {cargandoPista ? 'Pidiendo…' : textoBotonPista}
             </button>
           )}
-          <button className="btn primary" disabled={bloqueado || !(texto || provisional).trim() || faltaPregunta} title={faltaPregunta ? 'Completa la pregunta' : undefined}>
+          <button className="btn primary" disabled={!saludoEjemplo && (bloqueado || !(texto || provisional).trim() || faltaPregunta)} title={faltaPregunta ? 'Completa la pregunta' : undefined}>
             Enviar
           </button>
         </form>

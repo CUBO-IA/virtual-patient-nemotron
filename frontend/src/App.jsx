@@ -42,6 +42,14 @@ import {
 } from './progress.js'
 
 const CLAVE_INTRO = 'pv_intro_vista'
+// Vista previa sin modelo: el estudiante saluda primero y el paciente contesta con su motivo de consulta
+const SALUDO_EJEMPLO = 'Buenas tardes, ¿qué le trae por aquí?'
+function respuestaEjemplo({ motivo_consulta: motivo, modo }) {
+  if (modo === 'urgencias') return motivo
+  const esFrase = !/^(dolor|fiebre|cansancio|much[oa])\s/i.test(motivo) // «Llevo dos días con…» ya es una frase completa
+  return `Buenas tardes, doctor. ${esFrase ? motivo : `Vengo por ${motivo[0].toLowerCase()}${motivo.slice(1)}`}.`
+}
+
 // Pantallas que no son una consulta (aunque haya una sesión guardada en memoria)
 const FASES_SIN_CONSULTA = ['inicio', 'progreso', 'acceso', 'cuenta', 'docente', 'entregado']
 
@@ -224,15 +232,7 @@ export default function App() {
       setEnPrueba(Boolean(elegida.participante))
       sesionActual.current = s.session_id
       setSesion(s)
-      // En vista previa no hay modelo: se muestran dos mensajes de ejemplo (solo locales, no se envían)
-      setMensajes(
-        vistaPrevia
-          ? [
-              { role: 'user', content: 'Buenas tardes, ¿qué le trae por aquí?', ejemplo: true },
-              { role: 'assistant', content: s.motivo_consulta, ejemplo: true },
-            ]
-          : s.mensajes || [], // al retomar una tarea, la conversación sigue donde iba
-      )
+      setMensajes(s.mensajes || []) // el paciente espera a que le hablen; al retomar una tarea, la conversación sigue donde iba
       setTiempoAgotado(false)
       setEntrega(null)
       setVerPaciente(false)
@@ -396,8 +396,21 @@ export default function App() {
     }
   }
 
+  /** Vista previa (sin modelo): el saludo de ejemplo y la respuesta del paciente son locales, no se envían. */
+  function saludarEjemplo() {
+    if (enviando || mensajes.length) return
+    const id = sesion.session_id
+    setEnviando(true)
+    setMensajes([{ role: 'user', content: SALUDO_EJEMPLO, ejemplo: true }, { role: 'assistant', content: '', ejemplo: true }])
+    setTimeout(() => {
+      if (sesionActual.current !== id) return
+      setMensajes((m) => m.map((x, i) => (i === 1 ? { ...x, content: respuestaEjemplo(sesion) } : x)))
+      setEnviando(false)
+    }, 900)
+  }
+
   async function enviar(texto) {
-    if (vistaPrevia) return // sin modelo de lenguaje no se envían mensajes
+    if (vistaPrevia) return saludarEjemplo() // sin modelo de lenguaje no se envían mensajes
     const id = sesion.session_id
     setError('')
     setEnviando(true)
@@ -758,6 +771,7 @@ export default function App() {
                   onVozEstado={setAudioSonando}
                   onEscuchando={setEscuchando}
                   vistaPrevia={vistaPrevia}
+                  saludoEjemplo={vistaPrevia && !mensajes.length ? SALUDO_EJEMPLO : ''}
                   onNueva={() => iniciarConsulta(1, null, 'urgencias')}
                   onSalir={() => setFase('inicio')}
                 />
@@ -811,6 +825,7 @@ export default function App() {
                       enviando={enviando}
                       onSend={enviar}
                       sinEnvio={vistaPrevia}
+                      saludoEjemplo={vistaPrevia && !mensajes.length ? SALUDO_EJEMPLO : ''}
                       mensajeBloqueo={tiempoAgotado ? 'Se acabó el tiempo: pulsa «Terminar y diagnosticar».' : null}
                       nombre={sesion.paciente.nombre}
                       nivel={sesion.nivel}

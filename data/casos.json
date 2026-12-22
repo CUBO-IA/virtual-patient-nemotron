@@ -1494,9 +1494,9 @@
   {
     "id": "c_hta_01",
     "guia_ref": "hipertension",
-    "motivo_consulta": "Dolor de cabeza fuerte en la nuca y mareos desde esta mañana",
+    "motivo_consulta": "Dolor fuerte en la parte de atrás de la cabeza y mareos desde esta mañana",
     "sintomas": [
-      "dolor de cabeza fuerte, como que le late atrás en la nuca",
+      "dolor de cabeza fuerte, como que le late en la parte de atrás",
       "mareos y sensación de inestabilidad al levantarse",
       "zumbido en los oídos como un pito constante",
       "visión borrosa por ratos y ve como lucecitas",
@@ -1764,7 +1764,7 @@
         "item": "cefalea_carac",
         "nivel_1": "Indaga las características exactas del dolor de cabeza.",
         "nivel_2": "Pregunta en qué zona de la cabeza duele y si siente palpitaciones.",
-        "nivel_3": "Pregunta: «¿El dolor de cabeza le late o aprieta atrás en la nuca?»"
+        "nivel_3": "Pregunta: «¿El dolor de cabeza le late o aprieta en la parte de atrás?»"
       },
       {
         "item": "tinnitus_vision",
@@ -1926,7 +1926,7 @@
       "ramas": {
         "empeora": {
           "condicion": "hay_contraindicado o disposicion_insuficiente",
-          "relato": "Doctor, me volvió un dolor de cabeza palpitante en la nuca bien fuerte y siento que me zumban los oídos, la maquinita me marca arriba de 180."
+          "relato": "Doctor, me volvió un dolor de cabeza bien fuerte, que me late en la parte de atrás, y siento que me zumban los oídos, la maquinita me marca arriba de 180."
         },
         "parcial": {
           "condicion": "disposicion_aceptable o faltan_indicaciones_esenciales",

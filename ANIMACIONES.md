@@ -129,6 +129,8 @@ Cada paciente se dibuja con **3 imágenes apiladas** dentro de un recuadro de 14
 | Ojos | `ojos`, `ojos_cerrados` (parpadeo cada 3 a 6 s) y `ojos_dolor` (si el motivo menciona dolor) |
 | Boca | `boca_cerrada`, `boca_entreabierta`, `boca_abierta`, `boca_o` y `boca_dolor` |
 
+En los PNG, la ceja normal está pintada en `base.png`; `ojos_dolor` la tapa con piel y dibuja la misma ceja inclinada (`scripts/cejas_dolor.py`). No dibujes líneas encima de la ceja: se ven dos. `base.png` tampoco lleva boca: `scripts/bocas_png.py` la borra partiendo de `paciente_NN.png`, que es la cara completa; ejecútalo antes que el de las cejas.
+
 **Sincronía con la voz.** `Chat.jsx` avisa con los eventos `pv-audio-play` y `pv-audio-stop` y guarda el audio en `window.__pvCurrentAudio`. El componente conecta ese audio a un `AnalyserNode` de Web Audio y, cada ~90 ms, elige la forma de la boca según el volumen medio del espectro (menos de 12 = cerrada, menos de 40 = entreabierta, más de 40 alterna abierta y «o»). Si no puede analizar el audio, usa una cadencia fija mientras el estado es `hablando`. Medido con la voz real del servidor, las sílabas dan un volumen medio de ~50 y las pausas de ~3, así que los umbrales funcionan.
 
 **Reglas de movimiento (importante).** Todo es muy leve y se aplica a las **capas**, no al marco: respirar (±1,5 px), pensar (±1,2°), hablar (cabeza ±1°). El marco nunca se mueve y ya no hay temblor ni resplandor rojo con el dolor: esa expresión la dan las capas de ojos y boca. Si agregas movimientos, no los pongas sobre `.paciente-stage` (la tarjeta «temblaba»).
