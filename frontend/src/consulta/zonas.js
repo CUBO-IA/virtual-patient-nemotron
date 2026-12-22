@@ -10,8 +10,8 @@ export const ZONAS = [
   { id: 'pecho', nombre: 'Pecho', inicio: 'Sobre su pecho, ', x: 512, y: 930, r: 140 },
   { id: 'abdomen', nombre: 'Abdomen', inicio: 'Sobre su abdomen, ', x: 512, y: 1250, r: 140 },
   { id: 'brazos', nombre: 'Brazos', inicio: 'Sobre sus brazos, ', x: 150, y: 1150, r: 110 },
-  { id: 'piernas', nombre: 'Piernas', inicio: 'Sobre sus piernas, ', x: 366, y: 1640, r: 130 },
-  { id: 'pies', nombre: 'Pies', inicio: 'Sobre sus pies, ', x: 632, y: 2010, r: 100 },
+  { id: 'piernas', nombre: 'Piernas', inicio: 'Sobre sus piernas, ', x: 326, y: 1640, r: 130 },
+  { id: 'pies', nombre: 'Pies', inicio: 'Sobre sus pies, ', x: 688, y: 2010, r: 100 },
 ]
 
 const sinInicio = (texto) => {

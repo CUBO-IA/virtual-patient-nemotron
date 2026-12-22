@@ -72,18 +72,19 @@ function Zapato({ x, lado, color }) {
   )
 }
 
+/** De frente, los muslos vienen hacia quien mira: se ven cortos y anchos, con la rodilla adelante y la pantorrilla detrás. */
 function Piernas({ ropa }) {
   const { tela, telaSombra, piel, zapato } = ropa
   if (ropa.abajo === 'falda') {
     return (
       <g>
-        <path d="M 338 1780 L 350 1970 L 452 1970 L 462 1780 Z" fill={piel} />
-        <path d="M 562 1780 L 572 1970 L 674 1970 L 686 1780 Z" fill={piel} />
-        <Zapato x={400} lado={1} color={zapato} />
-        <Zapato x={624} lado={-1} color={zapato} />
-        <path d="M 262 1396 C 214 1470 212 1580 246 1650 L 262 1842 C 420 1872 604 1872 762 1842 L 778 1650 C 812 1580 810 1470 762 1396 Z" fill={tela} />
-        <path d="M 246 1650 C 330 1600 430 1604 512 1640 C 594 1604 694 1600 778 1650 L 772 1712 C 690 1650 594 1650 512 1690 C 430 1650 334 1650 252 1712 Z" fill={telaSombra} stroke="none" />
-        <path d="M 512 1650 L 512 1800 M 372 1690 L 362 1846 M 652 1690 L 662 1846" fill="none" strokeWidth="5" opacity=".6" />
+        <path d="M 270 1740 L 286 1970 L 386 1970 L 412 1740 Z" fill={piel} />
+        <path d="M 754 1740 L 738 1970 L 638 1970 L 612 1740 Z" fill={piel} />
+        <Zapato x={336} lado={1} color={zapato} />
+        <Zapato x={688} lado={-1} color={zapato} />
+        <path d="M 280 1390 C 196 1450 164 1550 174 1650 C 178 1720 186 1770 200 1806 C 400 1846 624 1846 824 1806 C 838 1770 846 1720 850 1650 C 860 1550 828 1450 744 1390 Z" fill={tela} />
+        <path d="M 176 1676 C 250 1742 400 1742 470 1680 C 496 1700 528 1700 554 1680 C 624 1742 774 1742 848 1676 C 844 1730 836 1774 824 1806 C 624 1846 400 1846 200 1806 C 188 1774 180 1730 176 1676 Z" fill={telaSombra} stroke="none" />
+        <path d="M 214 1600 C 250 1560 380 1560 424 1606 M 810 1600 C 774 1560 644 1560 600 1606 M 512 1700 L 512 1828 M 330 1740 L 322 1820 M 694 1740 L 702 1820" fill="none" strokeWidth="5" opacity=".6" />
       </g>
     )
   }
@@ -91,14 +92,14 @@ function Piernas({ ropa }) {
     const p = (x) => 512 + (x - 512) * e // refleja la pierna para el otro lado
     return (
       <g>
-        <Zapato x={p(382)} lado={e} color={zapato} />
+        <Zapato x={p(326)} lado={e} color={zapato} />
+        <path d={`M ${p(232)} 1660 L ${p(254)} 1986 C ${p(290)} 1998 ${p(362)} 1998 ${p(398)} 1986 L ${p(424)} 1660 Z`} fill={telaSombra} />
+        <path d={`M ${p(256)} 1950 C ${p(290)} 1962 ${p(362)} 1962 ${p(400)} 1950`} fill="none" strokeWidth="5" />
         <path
-          d={`M ${p(252)} 1396 C ${p(206)} 1470 ${p(212)} 1590 ${p(262)} 1668 L ${p(302)} 1986 C ${p(340)} 1998 ${p(420)} 1998 ${p(460)} 1986 L ${p(482)} 1668 C ${p(512)} 1590 ${p(518)} 1480 ${p(510)} 1396 Z`}
+          d={`M ${p(290)} 1390 C ${p(206)} 1450 ${p(172)} 1550 ${p(178)} 1650 C ${p(184)} 1746 ${p(252)} 1776 ${p(328)} 1774 C ${p(410)} 1772 ${p(464)} 1736 ${p(474)} 1650 C ${p(480)} 1590 ${p(500)} 1540 ${p(512)} 1500 L ${p(512)} 1390 Z`}
           fill={tela}
         />
-        <path d={`M ${p(258)} 1652 C ${p(320)} 1712 ${p(430)} 1712 ${p(484)} 1652 L ${p(478)} 1720 C ${p(430)} 1752 ${p(320)} 1752 ${p(270)} 1722 Z`} fill={telaSombra} stroke="none" />
-        <path d={`M ${p(270)} 1636 C ${p(320)} 1690 ${p(420)} 1692 ${p(470)} 1640`} fill="none" strokeWidth="5" />
-        <path d={`M ${p(306)} 1950 C ${p(350)} 1962 ${p(410)} 1962 ${p(462)} 1950`} fill="none" strokeWidth="5" />
+        <path d={`M ${p(232)} 1640 C ${p(256)} 1592 ${p(388)} 1588 ${p(420)} 1634 M ${p(490)} 1540 C ${p(470)} 1520 ${p(450)} 1510 ${p(428)} 1508`} fill="none" strokeWidth="5" opacity=".7" />
       </g>
     )
   }
@@ -146,13 +147,16 @@ function Torso({ ropa }) {
   )
 }
 
+/** Silla de madera: el respaldo sobresale tras los hombros y el asiento a los lados y entre las rodillas. */
 function Silla() {
   return (
-    <g stroke="#3b2a20">
-      <path d="M 196 1500 L 168 2040 M 828 1500 L 856 2040" fill="none" strokeWidth="34" />
-      <path d="M 196 1500 L 168 2040 M 828 1500 L 856 2040" fill="none" stroke="#8d99a6" strokeWidth="20" />
-      <path d="M 150 900 C 150 850 180 830 230 830 L 794 830 C 844 830 874 850 874 900 L 846 1470 L 178 1470 Z" fill="#4f7f86" />
-      <path d="M 190 1440 C 160 1440 150 1470 156 1510 C 160 1545 180 1556 210 1556 L 814 1556 C 844 1556 864 1545 868 1510 C 874 1470 864 1440 834 1440 Z" fill="#5d9199" />
+    <g stroke="#3b2414" strokeWidth="8" strokeLinejoin="round">
+      <path d="M 236 1600 L 244 1950 L 286 1950 L 290 1600 Z M 788 1600 L 780 1950 L 738 1950 L 734 1600 Z M 270 1800 L 754 1800 L 754 1836 L 270 1836 Z" fill="#7a4d2b" />
+      <path d="M 60 760 L 124 760 L 150 1540 L 92 1540 Z M 964 760 L 900 760 L 874 1540 L 932 1540 Z" fill="#a86d3f" />
+      <path d="M 52 700 C 200 650 824 650 972 700 L 960 850 C 820 806 204 806 64 850 Z M 78 1010 L 946 1010 L 942 1110 L 82 1110 Z M 88 1240 L 936 1240 L 932 1340 L 92 1340 Z" fill="#b97b49" />
+      <path d="M 92 1620 L 104 2044 L 166 2044 L 172 1620 Z M 932 1620 L 920 2044 L 858 2044 L 852 1620 Z" fill="#a86d3f" />
+      <path d="M 100 1470 L 924 1470 L 968 1600 L 56 1600 Z" fill="#cf9560" />
+      <path d="M 56 1600 L 968 1600 L 962 1668 L 62 1668 Z" fill="#a86d3f" />
     </g>
   )
 }
