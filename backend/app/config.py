@@ -116,5 +116,8 @@ PENALIZACION_PISTA = float(os.getenv("PENALIZACION_PISTA", "0.5"))
 AUTH_MODE = os.getenv("AUTH_MODE", "off").strip().lower()
 DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / ".datos" / "app.db")))  # SQLite; no se sube a git
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()  # quién queda como administrador al registrarse
+# Prueba A/B de la vista de consulta (AGENTS.md §25). Apagada: todos ven la vista de siempre.
+AB_VISTA = os.getenv("AB_VISTA", "false").strip().lower() in ("true", "1", "yes")
+AB_VISTA_ARCHIVO = Path(os.getenv("AB_VISTA_ARCHIVO", str(ROOT / ".datos" / "ab_vista.jsonl")))  # no se sube a git
 SESION_AUTH_DIAS = int(os.getenv("SESION_AUTH_DIAS", "7"))
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() in ("true", "1", "yes")  # true detrás de HTTPS

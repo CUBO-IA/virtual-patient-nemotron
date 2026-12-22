@@ -3,6 +3,8 @@ import { urlAudioPaciente } from '../api.js'
 import { renderWithGlossaryTips } from './GlossaryTip.jsx'
 import AnamnesisGuide from './AnamnesisGuide.jsx'
 import { useDictado } from '../hooks/useDictado.js'
+import EscenaConsulta from '../consulta/EscenaConsulta.jsx'
+import { empezarPregunta, incompleta } from '../consulta/zonas.js'
 
 // WAV vacío para habilitar audio en móviles y navegadores con autoplay restringido
 const SILENCIO =
@@ -23,6 +25,7 @@ export default function Chat({
   onVozEstado,
   onEscuchando,
   sinEnvio = false, // vista previa: sin modelo de lenguaje no se envían mensajes
+  escena = null, // vista de escritorio: datos del paciente y del consultorio; sin ella, el chat de siempre
   mensajeBloqueo = null, // p. ej. «Se acabó el tiempo»: el chat se cierra y se muestra este texto
 }) {
   const [texto, setTexto] = useState('')
@@ -35,6 +38,7 @@ export default function Chat({
   const pedido = useRef(0)
   const prevEnviando = useRef(enviando)
   const fin = useRef(null)
+  const entradaRef = useRef(null)
 
   const dictado = useDictado({
     onEscuchando,
@@ -175,7 +179,7 @@ export default function Chat({
   function enviar(e) {
     e.preventDefault()
     const t = (texto || provisional).trim()
-    if (!t || enviando || limiteAlcanzado || sinEnvio || mensajeBloqueo) return
+    if (!t || enviando || limiteAlcanzado || sinEnvio || mensajeBloqueo || faltaPregunta) return
     desbloquearAudioNavegador()
     if (dictado.escuchando) dictado.detener()
     setTexto('')
@@ -183,10 +187,69 @@ export default function Chat({
     onSend(t)
   }
 
+  const bloqueado = enviando || limiteAlcanzado || sinEnvio || Boolean(mensajeBloqueo)
+  const faltaPregunta = Boolean(escena) && incompleta(texto || provisional)
+
+  function preguntarPor(zona) {
+    setTexto(empezarPregunta(zona, texto || provisional))
+    setProvisional('')
+    entradaRef.current?.focus()
+    escena.onZona?.(zona)
+  }
+
   const pistasPermitidas = nivel?.pistas?.permitidas !== false
   const penalizacionPista = nivel?.pistas?.penalizacion ?? 0.5
   const textoBotonPista =
     penalizacionPista === 0 ? 'Pedir pista (gratis)' : 'Pedir pista (−0,5 pts)'
+
+  const conversacion = (
+    <div className="mensajes" aria-live={escena ? 'off' : 'polite'}>
+      {mensajes.length === 0 && (
+        <p className="vacio">
+          El paciente espera. Empieza la entrevista con un saludo y tu primera pregunta.
+        </p>
+      )}
+      {mensajes.map((m, i) => (
+        <div key={i} className={`msg ${m.role === 'user' ? 'yo' : 'paciente'}`}>
+          <div className="msg-header">
+            <span className="quien">{m.role === 'user' ? 'Tú' : nombre}</span>
+            {m.ejemplo && <span className="tag-ejemplo" title="Mensaje de ejemplo de la vista previa: no se envió">ejemplo</span>}
+            {m.role === 'assistant' && (m.voz || m.content) && (
+              <button
+                type="button"
+                className={`btn-audio-msg ${reproduciendoIdx === i ? 'sonando' : ''}`}
+                onClick={() => reproducirAudio(m.voz || m.content, i)}
+                title={reproduciendoIdx === i ? 'Pausar audio' : 'Escuchar respuesta'}
+                disabled={cargandoAudioIdx === i}
+              >
+                {cargandoAudioIdx === i ? (
+                  <i className="bi bi-hourglass-split" />
+                ) : reproduciendoIdx === i ? (
+                  <i className="bi bi-pause-fill" />
+                ) : (
+                  <i className="bi bi-volume-up-fill" />
+                )}
+              </button>
+            )}
+          </div>
+          <p>
+            {m.role === 'user' ? (
+              m.content || '…'
+            ) : m.content ? (
+              renderWithGlossaryTips(m.content)
+            ) : (
+              <span className="escribiendo" aria-label="El paciente está respondiendo">
+                <span>•</span>
+                <span>•</span>
+                <span>•</span>
+              </span>
+            )}
+          </p>
+        </div>
+      ))}
+      <div ref={fin} />
+    </div>
+  )
 
   return (
     <div className="chat-layout-wrapper">
@@ -245,52 +308,21 @@ export default function Chat({
           </div>
         )}
 
-        <div className="mensajes" aria-live="polite">
-          {mensajes.length === 0 && (
-            <p className="vacio">
-              El paciente espera. Empieza la entrevista con un saludo y tu primera pregunta.
-            </p>
-          )}
-          {mensajes.map((m, i) => (
-            <div key={i} className={`msg ${m.role === 'user' ? 'yo' : 'paciente'}`}>
-              <div className="msg-header">
-                <span className="quien">{m.role === 'user' ? 'Tú' : nombre}</span>
-                {m.ejemplo && <span className="tag-ejemplo" title="Mensaje de ejemplo de la vista previa: no se envió">ejemplo</span>}
-                {m.role === 'assistant' && (m.voz || m.content) && (
-                  <button
-                    type="button"
-                    className={`btn-audio-msg ${reproduciendoIdx === i ? 'sonando' : ''}`}
-                    onClick={() => reproducirAudio(m.voz || m.content, i)}
-                    title={reproduciendoIdx === i ? 'Pausar audio' : 'Escuchar respuesta'}
-                    disabled={cargandoAudioIdx === i}
-                  >
-                    {cargandoAudioIdx === i ? (
-                      <i className="bi bi-hourglass-split" />
-                    ) : reproduciendoIdx === i ? (
-                      <i className="bi bi-pause-fill" />
-                    ) : (
-                      <i className="bi bi-volume-up-fill" />
-                    )}
-                  </button>
-                )}
-              </div>
-              <p>
-                {m.role === 'user' ? (
-                  m.content || '…'
-                ) : m.content ? (
-                  renderWithGlossaryTips(m.content)
-                ) : (
-                  <span className="escribiendo" aria-label="El paciente está respondiendo">
-                    <span>•</span>
-                    <span>•</span>
-                    <span>•</span>
-                  </span>
-                )}
-              </p>
-            </div>
-          ))}
-          <div ref={fin} />
-        </div>
+        {escena ? (
+          <EscenaConsulta
+            {...escena}
+            mensajes={mensajes}
+            enviando={enviando}
+            escribiendo={Boolean(texto || provisional)}
+            bloqueado={bloqueado}
+            onTocar={preguntarPor}
+            sonando={reproduciendoIdx !== null && reproduciendoIdx === mensajes.length - 1}
+            onEscuchar={() => reproducirAudio(mensajes[mensajes.length - 1].voz || mensajes[mensajes.length - 1].content, mensajes.length - 1)}
+            conversacion={conversacion}
+          />
+        ) : (
+          conversacion
+        )}
 
         {pista && (
           <div className="pista-box" role="region" aria-label="Pista clínica">
@@ -321,6 +353,7 @@ export default function Chat({
 
         <form className="entrada" onSubmit={enviar}>
           <input
+            ref={entradaRef}
             aria-label="Tu pregunta al paciente"
             value={texto || provisional}
             onChange={(e) => {
@@ -339,7 +372,7 @@ export default function Chat({
                 : 'Escribe tu pregunta o usa el micrófono…'
             }
             maxLength={1000}
-            disabled={enviando || limiteAlcanzado || sinEnvio || Boolean(mensajeBloqueo)}
+            disabled={bloqueado}
             className={provisional ? 'texto-provisional' : ''}
             autoFocus
           />
@@ -387,7 +420,7 @@ export default function Chat({
               <i className="bi bi-lightbulb" /> {cargandoPista ? 'Pidiendo…' : textoBotonPista}
             </button>
           )}
-          <button className="btn primary" disabled={enviando || !(texto || provisional).trim() || limiteAlcanzado || sinEnvio || Boolean(mensajeBloqueo)}>
+          <button className="btn primary" disabled={bloqueado || !(texto || provisional).trim() || faltaPregunta} title={faltaPregunta ? 'Completa la pregunta' : undefined}>
             Enviar
           </button>
         </form>

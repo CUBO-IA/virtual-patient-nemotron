@@ -15,6 +15,7 @@ import {
   cerrarSesionCuenta,
   misTareas,
   estadoPruebas,
+  anotarExperimento,
 } from './api.js'
 import Chat from './components/Chat.jsx'
 import PatientCard from './components/PatientCard.jsx'
@@ -29,6 +30,8 @@ import PanelDocente from './components/PanelDocente.jsx'
 import BannerTarea from './components/BannerTarea.jsx'
 import Entrega from './components/Entrega.jsx'
 import Intro from './intro/Intro.jsx'
+import OpinionVista from './consulta/OpinionVista.jsx'
+import { alternarVista, elegirVista, otraVista, vistaForzada } from './consulta/vista.js'
 import PruebasPanel from './components/PruebasPanel.jsx'
 import PlanForm, { PLAN_VACIO, planParaEnviar, validarPlan } from './components/PlanForm.jsx'
 import {
@@ -75,6 +78,9 @@ export default function App() {
   const [tiempoAgotado, setTiempoAgotado] = useState(false)
   const [entrega, setEntrega] = useState(null)
   const [verPaciente, setVerPaciente] = useState(false)
+  // Vista de la consulta y prueba A/B (AGENTS.md §25)
+  const [vista, setVista] = useState('clasica')
+  const [enPrueba, setEnPrueba] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
@@ -205,7 +211,17 @@ export default function App() {
       const opciones = asignacionId ? { asignacion_id: asignacionId } : { nivel: nivelTarget, modo }
       if (casoId && !asignacionId) opciones.caso_id = casoId
 
+      // Las tareas, los exámenes y las urgencias usan siempre la vista clásica
+      const elegida =
+        asignacionId || modo !== 'consulta'
+          ? { vista: 'clasica', participante: null }
+          : elegirVista(healthInfo?.ab_vista && !vistaPrevia)
+      if (elegida.participante) opciones.experimento = elegida
+
       const s = await crearSesion(opciones)
+      if (elegida.participante) alternarVista(elegida)
+      setVista(elegida.vista)
+      setEnPrueba(Boolean(elegida.participante))
       sesionActual.current = s.session_id
       setSesion(s)
       // En vista previa no hay modelo: se muestran dos mensajes de ejemplo (solo locales, no se envían)
@@ -303,6 +319,11 @@ export default function App() {
     const enCurso = Boolean(sesion) && (fase === 'chat' || fase === 'diagnostico')
     if (enCurso && !window.confirm('¿Empezar con un paciente nuevo? Se descartará la consulta actual.')) return
     iniciarConsulta(nivelSeleccionado, null, enCurso && sesion.modo === 'urgencias' ? 'urgencias' : 'consulta')
+  }
+
+  function cambiarVista() {
+    setVista(otraVista)
+    if (enPrueba) anotarExperimento(sesion.session_id, { cambio: true }).catch(() => {})
   }
 
   async function solicitarPista() {
@@ -541,11 +562,13 @@ export default function App() {
 
   const expresion = /dolor|duele|c[oó]lico|molest/i.test(sesion?.motivo_consulta || '') ? 'dolor' : 'neutral'
 
+  const enEscritorio = vista === 'escritorio' && fase === 'chat' && sesion?.modo !== 'urgencias'
+
   return (
     <>
       {intro && <Intro onTerminar={cerrarIntro} />}
       {/* inert: con la introducción abierta, el resto de la app no recibe foco ni lo leen los lectores de pantalla */}
-      <div className="app" inert={intro ? '' : undefined}>
+      <div className={`app ${enEscritorio ? 'app-escritorio' : ''}`} inert={intro ? '' : undefined}>
         <header className="topbar">
           <div className="brand">
             <div className="brand-icon">
@@ -709,8 +732,8 @@ export default function App() {
 
         {/* Pantallas de consulta activa */}
         {sesion && !FASES_SIN_CONSULTA.includes(fase) && (
-          <main className="layout">
-            <PatientCard
+          <main className={`layout ${enEscritorio ? 'layout-escritorio' : ''}`}>
+            {!enEscritorio && <PatientCard
               paciente={sesion.paciente}
               motivo={sesion.motivo_consulta}
               ver={verPaciente}
@@ -722,7 +745,7 @@ export default function App() {
               cargandoSignos={cargandoSignos}
               signosBloqueado={fase === 'resultados'}
               onTomarSignos={tomarSignosVitales}
-            />
+            />}
 
             <section className="panel main">
               {sesion.modo === 'urgencias' ? (
@@ -749,6 +772,12 @@ export default function App() {
 
               {fase === 'chat' && (
                 <>
+                  {(enPrueba || vistaForzada()) && (
+                    <button type="button" className="btn btn-mini btn-cambiar-vista" onClick={cambiarVista}>
+                      <i className={`bi ${enEscritorio ? 'bi-chat-left-text' : 'bi-person-workspace'}`} />{' '}
+                      {enEscritorio ? 'Ver como chat' : 'Ver al paciente en el consultorio'}
+                    </button>
+                  )}
                   {sesion.modulos?.pruebas && (
                     <div className="tabs-consulta" role="tablist" aria-label="Secciones de la consulta">
                       <button
@@ -792,6 +821,22 @@ export default function App() {
                       cargandoPista={cargandoPista}
                       onVozEstado={setAudioSonando}
                       onEscuchando={setEscuchando}
+                      escena={
+                        enEscritorio
+                          ? {
+                              paciente: sesion.paciente,
+                              motivo: sesion.motivo_consulta,
+                              estado: estadoPaciente,
+                              expresion,
+                              signosActivo: Boolean(sesion.signos_vitales),
+                              signos,
+                              cargandoSignos,
+                              onTomarSignos: tomarSignosVitales,
+                              onPruebas: sesion.modulos?.pruebas ? () => setTabConsulta('pruebas') : null,
+                              onZona: () => enPrueba && anotarExperimento(sesion.session_id, { zona: true }).catch(() => {}),
+                            }
+                          : null
+                      }
                     />
                   </div>
 
@@ -923,6 +968,7 @@ export default function App() {
               )}
               </>}
 
+              {fase === 'resultados' && enPrueba && <OpinionVista key={sesion.session_id} sessionId={sesion.session_id} />}
               {fase === 'resultados' && resultado && (
                 <Results
                   r={resultado}

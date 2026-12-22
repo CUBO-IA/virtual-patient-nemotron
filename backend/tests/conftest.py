@@ -21,6 +21,7 @@ def _config_aislada(monkeypatch):
     rag._guias.clear()
     monkeypatch.setattr(config, "AUTH_MODE", "off")
     monkeypatch.setattr(config, "ADMIN_EMAIL", "")
+    monkeypatch.setattr(config, "AB_VISTA", False)
 
 
 @pytest.fixture(autouse=True)
@@ -37,4 +38,5 @@ def _base_de_datos_temporal(monkeypatch, tmp_path):
     from app import auth
 
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "datos" / "app.db")
+    monkeypatch.setattr(config, "AB_VISTA_ARCHIVO", tmp_path / "datos" / "ab_vista.jsonl")
     auth._fallos.clear()

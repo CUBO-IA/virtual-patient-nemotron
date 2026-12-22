@@ -54,6 +54,7 @@ class Session:
     examen: bool = False  # sin pistas ni guía; «¿Por qué?» solo al cierre
     limite_seg: int | None = None  # tiempo para entrevistar (el servidor lo hace cumplir)
     resultado_diferido: bool = False  # el estudiante no ve su resultado hasta que cierre el plazo
+    experimento: dict | None = None  # prueba A/B de la vista: {participante, vista, cambios, zonas}
     creada_en: float = field(default_factory=time.time)
 
     @property
@@ -111,6 +112,7 @@ def guardar(s: Session) -> bool:
         "examen": s.examen,
         "limite_seg": s.limite_seg,
         "resultado_diferido": s.resultado_diferido,
+        "experimento": s.experimento,
         "creada_en": s.creada_en,
         "guardado": time.time(),
     }
@@ -178,6 +180,7 @@ def _cargar(session_id: str) -> Session | None:
             examen=bool(d.get("examen", False)),
             limite_seg=d.get("limite_seg"),
             resultado_diferido=bool(d.get("resultado_diferido", False)),
+            experimento=d.get("experimento"),
             creada_en=float(d.get("creada_en", d.get("guardado", time.time()))),
         )
     except (OSError, ValueError, KeyError, TypeError) as e:

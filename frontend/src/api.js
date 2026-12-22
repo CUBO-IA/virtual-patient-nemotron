@@ -126,6 +126,9 @@ export async function enviarTriaje(sessionId, prioridad, accion) {
   return r.json()
 }
 
+/** Prueba A/B de la vista: {cambio}, {zona} u {opinion: 1-5}. Un fallo aquí no debe molestar al estudiante. */
+export const anotarExperimento = (sessionId, datos) => json(`/api/sessions/${sessionId}/experimento`, 'POST', datos)
+
 export async function pedirPista(sessionId) {
   const r = await fetch(`/api/sessions/${sessionId}/pista`, { method: 'POST' })
   if (!r.ok) throw await apiError(r)
