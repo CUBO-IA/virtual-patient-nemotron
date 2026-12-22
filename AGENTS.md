@@ -243,8 +243,8 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 
 ## 18. Personajes ilustrados
 
-- `PacienteAnimado.jsx` dibuja al paciente en 3 capas (base, ojos, boca) tomadas de `frontend/public/pacientes/capas/paciente_NN/`, con parpadeo y boca sincronizada con el audio (Web Audio `AnalyserNode`; `Chat.jsx` emite `pv-audio-play` / `pv-audio-stop` y guarda `window.__pvCurrentAudio`). Hay 10 personajes, elegidos por sexo y edad. Detalle en `ANIMACIONES.md` §5.
-- **Movimiento solo en las capas, nunca en el marco** (`.paciente-stage`) y sin temblor ni resplandor rojo con el dolor. Precarga las 9 imágenes de cada personaje. Respaldos: imagen consolidada y luego iniciales.
+- `PacienteAnimado.jsx` dibuja al paciente en 3 capas (base, ojos, boca) tomadas de `frontend/public/pacientes/capas/paciente_NN/`, con parpadeo y boca sincronizada con el audio (Web Audio `AnalyserNode`; `Chat.jsx` emite `pv-audio-play` / `pv-audio-stop` y guarda `window.__pvCurrentAudio`). Hay 24 personajes, elegidos por sexo, edad, IMC y ocupación (`hooks/personajes.js`); del 11 al 24 son SVG que genera `scripts/dibujar_personajes.mjs` (no los edites a mano). Detalle en `ANIMACIONES.md` §5.
+- **Movimiento solo en las capas, nunca en el marco** (`.paciente-stage`) y sin temblor ni resplandor rojo con el dolor. Precarga las 9 imágenes de cada personaje. Respaldos: imagen consolidada (solo 01 a 10) y luego iniciales.
 - No dupliques las imágenes en otras carpetas (ya se quitaron ~44 MB de copias idénticas) ni subas archivos de trabajo (`scratch/` está en `.gitignore`). `avatar_url` (DiceBear) sigue en la API pero la interfaz ya no lo usa.
 
 ## 19. Perfil social de las personas

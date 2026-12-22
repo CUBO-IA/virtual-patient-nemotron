@@ -1,67 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-
-/**
- * Asigna la imagen y animación correspondiente según género, edad y perfil
- * de la persona (ver ANIMACIONES.md).
- *
- * 5 Mujeres:
- *  - 1 Adolescente (< 25): salvadoran_teen_girl_16 (paciente_02)
- *  - 2 Mediana edad (25-59): salvadoran_woman_32 (paciente_04), salvadoran_woman_37 (paciente_06)
- *  - 2 Mayores (>= 60): salvadoran_elder_woman_60s (paciente_08), salvadoran_elder_woman_70s (paciente_10)
- *
- * 5 Hombres:
- *  - 1 Adolescente (< 25): salvadoran_teen_16 (paciente_01)
- *  - 2 Mediana edad (25-59): salvadoran_man_32 (paciente_03), salvadoran_man_37 (paciente_05)
- *  - 2 Mayores (>= 60): salvadoran_elder_60s (paciente_07), salvadoran_elder_70s (paciente_09)
- */
-export function getPatientId(paciente) {
-  if (!paciente) return 'paciente_03'
-  const sexo = (paciente.sexo || 'M').toUpperCase()
-  const edad = Number(paciente.edad) || 30
-
-  // Hash determinista del paciente para desempatar sin repetir cuando
-  // dos pacientes comparten mismo género y grupo de edad
-  const seed = `${paciente.id || ''}_${paciente.nombre || ''}`
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = ((hash << 5) - hash) + seed.charCodeAt(i)
-    hash |= 0
-  }
-  const alternar = Math.abs(hash) % 2 === 0
-
-  if (sexo === 'F') {
-    if (edad < 25) {
-      // Adolescente (16 años)
-      return 'paciente_02'
-    } else if (edad >= 60) {
-      // Adultas mayores: 60s vs 70s
-      if (edad >= 70) return 'paciente_10'
-      if (edad < 68) return 'paciente_08'
-      return alternar ? 'paciente_08' : 'paciente_10'
-    } else {
-      // Mediana edad: 32 vs 37
-      if (edad < 35) return 'paciente_04'
-      if (edad >= 42) return 'paciente_06'
-      return alternar ? 'paciente_04' : 'paciente_06'
-    }
-  } else {
-    // Masculino
-    if (edad < 25) {
-      // Adolescente (16 años)
-      return 'paciente_01'
-    } else if (edad >= 60) {
-      // Adultos mayores: 60s vs 70s
-      if (edad >= 70) return 'paciente_09'
-      if (edad < 68) return 'paciente_07'
-      return alternar ? 'paciente_07' : 'paciente_09'
-    } else {
-      // Mediana edad: 32 vs 37
-      if (edad < 35) return 'paciente_03'
-      if (edad >= 42) return 'paciente_05'
-      return alternar ? 'paciente_03' : 'paciente_05'
-    }
-  }
-}
+import { getPatientId, rutaCapa } from './personajes.js'
 
 /**
  * Cara del personaje: parpadeo y boca sincronizada con la voz. Lo comparten la ficha (`PacienteAnimado`) y la vista
@@ -89,7 +27,7 @@ export function usePersonaje({ paciente, estado, expresion }) {
     const nombres = ['base', 'ojos', 'ojos_cerrados', 'ojos_dolor', 'boca_cerrada', 'boca_entreabierta', 'boca_abierta', 'boca_o', 'boca_dolor']
     nombres.forEach((n) => {
       const img = new Image()
-      img.src = `/pacientes/capas/${patientId}/${n}.png`
+      img.src = rutaCapa(patientId, n)
     })
   }, [patientId])
 
@@ -251,19 +189,18 @@ export function usePersonaje({ paciente, estado, expresion }) {
   }, [hablando, esDolor])
 
   // Rutas de las capas
-  const capasDir = `/pacientes/capas/${patientId}`
-  const baseSrc = `${capasDir}/base.png`
+  const baseSrc = rutaCapa(patientId, 'base')
   const ojosSrc = parpadeando
-    ? `${capasDir}/ojos_cerrados.png`
+    ? rutaCapa(patientId, 'ojos_cerrados')
     : esDolor
-      ? `${capasDir}/ojos_dolor.png`
-      : `${capasDir}/ojos.png`
+      ? rutaCapa(patientId, 'ojos_dolor')
+      : rutaCapa(patientId, 'ojos')
 
-  let bocaSrc = `${capasDir}/boca_cerrada.png`
-  if (formaBoca === 'entreabierta') bocaSrc = `${capasDir}/boca_entreabierta.png`
-  else if (formaBoca === 'abierta') bocaSrc = `${capasDir}/boca_abierta.png`
-  else if (formaBoca === 'o') bocaSrc = `${capasDir}/boca_o.png`
-  else if (formaBoca === 'dolor') bocaSrc = `${capasDir}/boca_dolor.png`
+  let bocaSrc = rutaCapa(patientId, 'boca_cerrada')
+  if (formaBoca === 'entreabierta') bocaSrc = rutaCapa(patientId, 'boca_entreabierta')
+  else if (formaBoca === 'abierta') bocaSrc = rutaCapa(patientId, 'boca_abierta')
+  else if (formaBoca === 'o') bocaSrc = rutaCapa(patientId, 'boca_o')
+  else if (formaBoca === 'dolor') bocaSrc = rutaCapa(patientId, 'boca_dolor')
 
   return { patientId, esDolor, hablando, baseSrc, ojosSrc, bocaSrc }
 }

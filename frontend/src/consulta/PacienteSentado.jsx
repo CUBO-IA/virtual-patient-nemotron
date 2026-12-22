@@ -39,8 +39,8 @@ function Brazo({ ropa, fuera, dentro, lado, codoY, conManguito }) {
   const f2 = fuera - 16 * lado
   const d2 = dentro - 10 * lado
   const mitad = 1120
-  const contorno = `M ${fuera - 2 * lado} 1020 C ${fuera - 10 * lado} 1090 ${f2} 1140 ${f2} ${codoY}`
-  const interior = `M ${dentro} 1020 C ${dentro} 1090 ${d2} 1140 ${d2} ${codoY}`
+  const contorno = `M ${fuera} 1006 L ${fuera - 2 * lado} 1020 C ${fuera - 10 * lado} 1090 ${f2} 1140 ${f2} ${codoY}`
+  const interior = `M ${dentro} 1006 L ${dentro} 1020 C ${dentro} 1090 ${d2} 1140 ${d2} ${codoY}`
   const forma = `M ${fuera} 1010 L ${fuera} 1016 C ${fuera - 10 * lado} 1090 ${f2} 1140 ${f2} ${codoY} L ${d2} ${codoY} C ${d2} 1140 ${dentro} 1090 ${dentro} 1016 L ${dentro} 1010 Z`
   return (
     <g>
@@ -112,13 +112,16 @@ function Piernas({ ropa }) {
 
 function Torso({ ropa }) {
   const [, l, r] = ropa.x
+  const b = ropa.panza || 0 // el torso se ensancha hacia el vientre
+  const ruedo = 1486 + b * 0.5
   const [ci, cd, colorInterior] = ropa.interior || []
-  const lado = `M ${l} 1012 C ${l + 6} 1150 ${l + 4} 1300 ${l - 14} 1440`
+  const lado = `M ${l} 1012 C ${l + 6 - b * 0.5} 1130 ${l + 4 - b * 1.3} 1300 ${l - 14 - b * 0.4} 1440`
   return (
     <g>
-      <path d={`M ${l} 1008 C ${l + 6} 1150 ${l + 4} 1300 ${l - 14} 1440 C ${l + 120} 1486 ${r - 120} 1486 ${r + 14} 1440 C ${r - 4} 1300 ${r - 6} 1150 ${r} 1008 Z`} fill={ropa.prenda} stroke="none" />
-      <path d={`M ${l + 2} 1060 C ${l + 40} 1180 ${l + 40} 1310 ${l + 26} 1440 L ${l - 14} 1440 C ${l + 4} 1300 ${l + 6} 1150 ${l} 1060 Z`} fill={ropa.sombra} stroke="none" />
-      <path d={`M ${r - 2} 1060 C ${r - 40} 1180 ${r - 40} 1310 ${r - 26} 1440 L ${r + 14} 1440 C ${r - 4} 1300 ${r - 6} 1150 ${r} 1060 Z`} fill={ropa.sombra} stroke="none" />
+      <path d={`M ${l} 1008 C ${l + 6 - b * 0.5} 1130 ${l + 4 - b * 1.3} 1300 ${l - 14 - b * 0.4} 1440 C ${l + 120} ${ruedo} ${r - 120} ${ruedo} ${r + 14 + b * 0.4} 1440 C ${r - 4 + b * 1.3} 1300 ${r - 6 + b * 0.5} 1130 ${r} 1008 Z`} fill={ropa.prenda} stroke="none" />
+      {!b && <path d={`M ${l + 2} 1060 C ${l + 40} 1180 ${l + 40} 1310 ${l + 26} 1440 L ${l - 14} 1440 C ${l + 4} 1300 ${l + 6} 1150 ${l} 1060 Z`} fill={ropa.sombra} stroke="none" />}
+      {!b && <path d={`M ${r - 2} 1060 C ${r - 40} 1180 ${r - 40} 1310 ${r - 26} 1440 L ${r + 14} 1440 C ${r - 4} 1300 ${r - 6} 1150 ${r} 1060 Z`} fill={ropa.sombra} stroke="none" />}
+      {b > 0 && <path d={`M ${l + 70} 1392 C ${l + 180} 1446 ${r - 180} 1446 ${r - 70} 1392 C ${r - 160} 1476 ${l + 160} 1476 ${l + 70} 1392 Z`} fill={ropa.sombra} stroke="none" />}
       {ropa.axila && <path d={`M ${l} 1010 L ${l + 24} 1010 Q ${l + 30} 1090 ${l + 34} 1160 L ${l + 4} 1160 Z M ${r} 1010 L ${r - 24} 1010 Q ${r - 30} 1090 ${r - 34} 1160 L ${r - 4} 1160 Z`} fill={ropa.sombra} stroke="none" />}
       {ropa.interior && (
         <>
@@ -128,11 +131,17 @@ function Torso({ ropa }) {
       )}
       {ropa.centro === 'botones' && (
         <>
-          <path d="M 512 1012 L 512 1472" fill="none" />
+          <path d="M 512 1012 L 512 1470" fill="none" />
           {[1090, 1220, 1350].map((y) => <circle key={y} cx="534" cy={y} r="8" fill={ropa.linea} stroke="none" />)}
         </>
       )}
-      <path d={`${lado} M ${r} 1012 C ${r - 6} 1150 ${r - 4} 1300 ${r + 14} 1440 C ${r - 120} 1486 ${l + 120} 1486 ${l - 14} 1440`} fill="none" />
+      <path d={`${lado} M ${r} 1012 C ${r - 6 + b * 0.5} 1130 ${r - 4 + b * 1.3} 1300 ${r + 14 + b * 0.4} 1440 C ${r - 120} ${ruedo} ${l + 120} ${ruedo} ${l - 14 - b * 0.4} 1440`} fill="none" />
+      {ropa.delantal && (
+        <>
+          <path d="M 392 1000 L 392 1150 C 330 1170 300 1230 292 1300 L 286 1640 C 420 1676 604 1676 738 1640 L 732 1300 C 724 1230 694 1170 632 1150 L 632 1000" fill={ropa.delantal} />
+          <path d="M 412 1330 L 612 1330 L 604 1450 C 560 1466 464 1466 420 1450 Z M 512 1330 L 512 1460" fill="none" strokeWidth="5" />
+        </>
+      )}
     </g>
   )
 }
