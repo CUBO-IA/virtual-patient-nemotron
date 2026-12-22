@@ -1,9 +1,10 @@
 """Servicio de texto a voz para el paciente virtual.
 
-Usa edge-tts con las voces de El Salvador y ajusta tono y velocidad según la edad.
+Usa edge-tts con voces latinoamericanas repartidas por sexo y edad, y ajusta tono y velocidad según la edad.
 """
 
 import asyncio
+import hashlib
 import logging
 import re
 from collections import OrderedDict
@@ -14,6 +15,21 @@ import edge_tts
 
 log = logging.getLogger(__name__)
 
+# Voces por sexo y grupo de edad, elegidas de oído (2026-12). Cada paciente recibe siempre la misma de su grupo.
+# Edge TTS no tiene voces de personas mayores: ese grupo usa voces graves y el perfil «adulto_mayor».
+VOCES_POR_GRUPO = {
+    ("F", "joven"): ("es-PE-CamilaNeural", "es-BO-SofiaNeural", "es-CL-CatalinaNeural"),
+    ("F", "adulto"): (
+        "es-SV-LorenaNeural", "es-GT-MartaNeural", "es-NI-YolandaNeural", "es-MX-DaliaNeural", "es-US-PalomaNeural",
+    ),
+    ("F", "adulto_mayor"): ("es-CO-SalomeNeural", "es-DO-RamonaNeural", "es-PY-TaniaNeural"),
+    ("M", "joven"): ("es-PA-RobertoNeural", "es-BO-MarceloNeural"),
+    ("M", "adulto"): (
+        "es-MX-JorgeNeural", "es-CR-JuanNeural", "es-US-AlonsoNeural", "es-CL-LorenzoNeural", "es-PY-MarioNeural",
+    ),
+    ("M", "adulto_mayor"): ("es-NI-FedericoNeural", "es-EC-LuisNeural"),
+}
+
 # Claves en minúsculas: el nombre oficial lleva mayúsculas y un lookup
 # con .lower() no lo encontraba.
 VOCES_DISPONIBLES = {
@@ -21,15 +37,15 @@ VOCES_DISPONIBLES = {
     "masculina": "es-SV-RodrigoNeural",
     "lorena": "es-SV-LorenaNeural",
     "rodrigo": "es-SV-RodrigoNeural",
-    "es-sv-lorenaneural": "es-SV-LorenaNeural",
     "es-sv-rodrigoneural": "es-SV-RodrigoNeural",
+    **{voz.lower(): voz for voces in VOCES_POR_GRUPO.values() for voz in voces},
 }
 
 # edge-tts exige el signo en pitch y rate, incluso cuando el valor es cero.
 PERFILES_EDAD = {
-    "joven": {"pitch": "+10Hz", "rate": "+5%"},
+    "joven": {"pitch": "+25Hz", "rate": "+6%"},
     "adulto": {"pitch": "+0Hz", "rate": "+0%"},
-    "adulto_mayor": {"pitch": "-15Hz", "rate": "-10%"},
+    "adulto_mayor": {"pitch": "-12Hz", "rate": "-20%"},
 }
 
 _INTENTOS = 3
@@ -42,9 +58,8 @@ def resolver_voz(voz: str) -> str:
 
 
 def voz_y_perfil_persona(persona: dict) -> tuple[str, str]:
-    """Elige voz (sexo) y perfil de edad del paciente."""
-    sexo = (persona.get("sexo") or "M").strip().upper()
-    voz = "es-SV-LorenaNeural" if sexo == "F" else "es-SV-RodrigoNeural"
+    """Elige la voz (según sexo y edad, siempre la misma para cada persona) y el perfil de edad del paciente."""
+    sexo = "F" if (persona.get("sexo") or "M").strip().upper() == "F" else "M"
 
     try:
         edad = int(persona.get("edad", 35))
@@ -58,7 +73,11 @@ def voz_y_perfil_persona(persona: dict) -> tuple[str, str]:
     else:
         perfil = "adulto"
 
-    return voz, perfil
+    voces = VOCES_POR_GRUPO[(sexo, perfil)]
+    # sha256 y no hash(): este último cambia en cada arranque y el paciente cambiaría de voz.
+    clave = str(persona.get("id") or persona.get("nombre") or "")
+    indice = int.from_bytes(hashlib.sha256(clave.encode("utf-8")).digest()[:4], "big") % len(voces)
+    return voces[indice], perfil
 
 
 def _perfil(perfil_edad: str) -> dict:

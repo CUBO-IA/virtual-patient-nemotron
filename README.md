@@ -15,7 +15,7 @@ Simulador de entrevistas clínicas para estudiantes de medicina. El estudiante c
 | 8 casos clínicos | Dengue, enfermedad renal crónica, diabetes tipo 2, crisis hipertensiva, trauma por accidente de tránsito, gastroenteritis, neumonía y depresión. |
 | Paciente coherente | Cada caso se asigna a una persona compatible (sexo, edad, zona y ocupación típicas). El perfil social de la persona ayuda a responder sobre su hogar, alimentación, actividad y trabajo cuando se lo preguntan y el caso no define esos temas. Habla en español salvadoreño, trata de usted al doctor y no revela el diagnóstico. |
 | Chat en streaming | El paciente responde en 2-4 frases con algo de emoción y muletillas propias (distintas en cada paciente), y cuenta los síntomas poco a poco, solo si se le pregunta. La voz lee el texto tal como se ve, con la «j» de la aspiración en los pacientes del oriente. |
-| Voz | Voz salvadoreña (Lorena/Rodrigo) con tono y ritmo según la edad. |
+| Voz | 20 voces latinoamericanas repartidas por sexo y edad, con tono y ritmo según la edad. Cada paciente conserva siempre la suya. |
 | Personaje | «Ver paciente» muestra una ilustración (24 personajes según sexo, edad, peso y ocupación) que parpadea y mueve la boca con la voz. |
 | Vista de escritorio (en prueba) | El paciente de cuerpo completo, sentado frente a tu escritorio. Tocas su cuerpo para empezar una pregunta y los objetos del escritorio para ver el expediente, tomar signos, pedir pruebas o releer la conversación. Se abre con `http://localhost:5173/?vista=escritorio`. |
 | Pistas | Tres niveles de pista sin revelar el diagnóstico; cada una resta puntos. |
