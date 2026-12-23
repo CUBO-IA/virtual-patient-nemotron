@@ -46,7 +46,7 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 _APIS = {  # orden de preferencia de «auto»
     "gemini": {"base": "https://generativelanguage.googleapis.com/v1beta/openai", "modelo": "gemini-3.8-flash",
-               "extra": {"reasoning_effort": "low"}},
+               "respaldo": "gemini-3.5-flash-lite", "extra": {"reasoning_effort": "low"}},
     "anthropic": {"base": "", "modelo": "claude-opus-5-6", "extra": {}},
     "openrouter": {"base": OPENROUTER_BASE_URL, "modelo": "google/gemini-3.8-flash", "extra": {"reasoning": {"effort": "low"}}},
 }
@@ -60,9 +60,10 @@ def resolver_llm(env) -> dict:
     if pedido in _APIS:
         api, pre = _APIS[pedido], pedido.upper()
         return {"proveedor": pedido, "base": api["base"], "clave": (env.get(f"{pre}_API_KEY") or "").strip(),
-                "modelo": (env.get(f"{pre}_MODEL") or "").strip() or api["modelo"], "extra": api["extra"], "margen": 2048}
+                "modelo": (env.get(f"{pre}_MODEL") or "").strip() or api["modelo"], "extra": api["extra"], "margen": 2048,
+                "respaldo": env.get(f"{pre}_RESPALDO", api.get("respaldo", "")).strip()}
     return {"proveedor": pedido, "base": (env.get("LLM_BASE_URL") or "").strip().rstrip("/"),
-            "clave": (env.get("LLM_API_KEY") or "").strip(), "modelo": env.get("LLM_MODEL") or "qwen2.5:7b", "extra": {}, "margen": 0}
+            "clave": (env.get("LLM_API_KEY") or "").strip(), "modelo": env.get("LLM_MODEL") or "qwen2.5:7b", "extra": {}, "margen": 0, "respaldo": ""}
 
 
 _llm = resolver_llm(os.environ)
@@ -70,6 +71,8 @@ LLM_PROVIDER = _llm["proveedor"]
 LLM_BASE_URL = _llm["base"]
 LLM_API_KEY = _llm["clave"]
 LLM_MODEL = _llm["modelo"]
+# Otro modelo de la misma API (hoy solo Gemini) que contesta si el principal está saturado o no responde. Vacío: sin respaldo.
+LLM_RESPALDO = _llm["respaldo"]
 LLM_EXTRA_BODY = _json_env("LLM_EXTRA_BODY") or _llm["extra"]  # campos extra del cuerpo de la petición
 # Los modelos que «piensan» gastan parte del límite de tokens antes de contestar: sin margen, la respuesta sale cortada.
 LLM_MARGEN_TOKENS = int(os.getenv("LLM_MARGEN_TOKENS") or _llm["margen"])

@@ -180,7 +180,7 @@ export default function App() {
     return obtenerHealth()
       .then((data) => {
         setHealthInfo(data)
-        const porApi = data.proveedor === 'openai'
+        const porApi = Boolean(data.proveedor) && data.proveedor !== 'ollama'
         if (!data.ollama) {
           setHealthWarning(
             porApi
@@ -190,7 +190,7 @@ export default function App() {
         } else if (!data.modelo_disponible) {
           setHealthWarning(
             porApi
-              ? `El modelo «${data.modelo}» no aparece en la API (revisa LLM_MODEL en el .env del servidor).`
+              ? `El modelo «${data.modelo}» no aparece en la API (revisa el modelo en el .env del servidor).`
               : `El modelo «${data.modelo}» no está descargado en Ollama (ollama pull ${data.modelo}).`,
           )
         } else if (!data.datos) {
@@ -597,8 +597,8 @@ export default function App() {
                   vistaPrevia
                     ? 'Modo vista previa: el paciente no responde'
                     : healthInfo.ok
-                      ? `${healthInfo.proveedor === 'openai' ? 'API conectada' : 'Ollama conectado'} (${healthInfo.modelo})`
-                      : healthWarning || 'Problema de conexión con Ollama'
+                      ? `${healthInfo.proveedor === 'ollama' ? 'Ollama conectado' : 'API conectada'} (${healthInfo.modelo})`
+                      : healthWarning || 'Problema de conexión con el modelo de lenguaje'
                 }
               >
                 <i className="bi bi-circle-fill status-dot" /> {vistaPrevia ? 'Vista previa' : healthInfo.ok ? 'En línea' : 'Sin LLM'}

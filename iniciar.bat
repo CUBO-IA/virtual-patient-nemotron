@@ -59,10 +59,11 @@ if not exist "frontend\node_modules" (
 )
 
 REM 6. Verificar Ollama (se omite si el modelo es una API; ver LLM_PROVIDER y las claves en .env)
-set "LLM_PROVIDER=ollama"
-for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "LLM_PROVIDER=%%a"
-if /i not "%LLM_PROVIDER%"=="ollama" (
-    echo [INFO] Modelo por API: %LLM_PROVIDER%. No se usa Ollama para conversar.
+REM No uses aqui el nombre LLM_PROVIDER: el backend lo heredaria y taparia lo que diga el .env
+set "PROVEEDOR_ACTIVO=ollama"
+for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "PROVEEDOR_ACTIVO=%%a"
+if /i not "%PROVEEDOR_ACTIVO%"=="ollama" (
+    echo [INFO] Modelo por API: %PROVEEDOR_ACTIVO%. No se usa Ollama para conversar.
     goto :despues_de_ollama
 )
 echo [INFO] Verificando Ollama...

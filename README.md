@@ -112,6 +112,7 @@ npm run dev
 | `LLM_MODEL` | `qwen2.5:7b` | Modelo local (Ollama) o el de `openai`. `qwen2.5:3b` es más rápido. |
 | `LLM_PROVIDER` | `auto` | `auto` usa la primera clave que encuentre (Gemini, Anthropic, OpenRouter) y, sin claves, `ollama`. También se puede fijar: `gemini`, `anthropic`, `openrouter`, `ollama` u `openai` (otra API con ese formato). |
 | `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | — | Claves. Viven solo en el `.env` del servidor: no llegan al navegador, ni a `/api/health`, ni a los mensajes de error. |
+| `GEMINI_RESPALDO` | `gemini-3.5-flash-lite` | Modelo que contesta si el principal de Gemini está saturado o no responde. Vacío: sin respaldo. |
 | `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `OPENROUTER_MODEL` | `gemini-3.8-flash`, `claude-opus-5-6`, `google/gemini-3.8-flash` | Modelo de cada API. |
 | `LLM_BASE_URL`, `LLM_API_KEY` | — | Solo con `openai`: URL de la API y su clave. |
 | `LLM_EXTRA_BODY` | `{}` | Solo con `openai`: campos extra del cuerpo en JSON, p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5. |

@@ -23,11 +23,14 @@ _FORMATO_OPENAI = ("openai", "gemini", "openrouter")
 PROVEEDORES = ("ollama", "anthropic", *_FORMATO_OPENAI)
 _REINTENTABLES = {429, 500, 502, 503, 504}
 _HEALTH_TTL = 60.0  # segundos que se recuerda el estado de una API (consultarlo en cada carga gasta cuota)
+_ESPERA_CON_RESPALDO = {"stream": 15.0, "completa": 40.0}  # segundos sin respuesta antes de pasar al otro modelo
+_PAUSA_PRINCIPAL = 300.0  # tras un fallo, segundos en que se pregunta primero al respaldo
+_principal_en_pausa: dict = {"modelo": None, "hasta": 0.0}
 _health_cache: dict = {"hasta": 0.0, "valor": None, "clave": None}
 
 
 class LLMError(Exception):
-    pass
+    pasajero = False  # True si otro modelo de la misma API podría contestar (saturación, cuota o demora)
 
 
 def _es_openai() -> bool:
@@ -99,9 +102,9 @@ def _normalizar_mensajes(messages: list[dict]) -> list[dict]:
     return salida + cuerpo
 
 
-def _payload_openai(messages: list[dict], stream: bool, temperature: float, num_predict: int) -> dict:
+def _payload_openai(messages: list[dict], stream: bool, temperature: float, num_predict: int, modelo: str | None = None) -> dict:
     cuerpo = {
-        "model": config.LLM_MODEL,
+        "model": modelo or config.LLM_MODEL,
         "messages": _normalizar_mensajes(messages),
         "stream": stream,
         "temperature": temperature,
@@ -129,6 +132,12 @@ def _detalle_error(texto: str) -> str:
 
 
 def _error_http(status: int, cuerpo: str) -> LLMError:
+    error = _mensaje_http(status, cuerpo)
+    error.pasajero = status in _REINTENTABLES
+    return error
+
+
+def _mensaje_http(status: int, cuerpo: str) -> LLMError:
     detalle = _detalle_error(cuerpo)
     if status in (401, 403):
         return LLMError(f"La API rechazó la clave ({status}). Revisa {_variable_clave()} y los permisos de la cuenta. {detalle}".strip())
@@ -140,7 +149,26 @@ def _error_http(status: int, cuerpo: str) -> LLMError:
 
 
 def _error_conexion_api(e: Exception) -> LLMError:
+    if isinstance(e, httpx.ReadTimeout):
+        error = LLMError("La API del modelo tardó demasiado en responder. Espera un momento e inténtalo de nuevo.")
+        error.pasajero = True
+        return error
     return LLMError(f"No se pudo conectar con la API del modelo ({type(e).__name__}). Revisa la conexión a internet y LLM_BASE_URL.")
+
+
+def _modelos_a_probar() -> list[str]:
+    """El modelo principal y su respaldo; si el principal falló hace poco, al revés, para no esperar en cada mensaje."""
+    principal, respaldo = config.LLM_MODEL, config.LLM_RESPALDO
+    if config.LLM_PROVIDER != "gemini" or not respaldo or respaldo == principal:
+        return [principal]
+    en_pausa = _principal_en_pausa["modelo"] == principal and time.monotonic() < _principal_en_pausa["hasta"]
+    return [respaldo, principal] if en_pausa else [principal, respaldo]
+
+
+def _anotar_fallo(modelo: str, error: LLMError) -> None:
+    log.warning("El modelo %s no respondió (%s); se prueba con el otro.", modelo, error)
+    if modelo == config.LLM_MODEL:
+        _principal_en_pausa.update(modelo=modelo, hasta=time.monotonic() + _PAUSA_PRINCIPAL)
 
 
 async def _espera(intento: int, respuesta: httpx.Response | None = None) -> None:
@@ -154,14 +182,31 @@ async def _espera(intento: int, respuesta: httpx.Response | None = None) -> None
 
 
 async def _stream_openai(messages: list[dict], temperature: float, num_predict: int) -> AsyncIterator[str]:
+    modelos = _modelos_a_probar()
+    for i, modelo in enumerate(modelos):
+        queda_otro = i < len(modelos) - 1
+        empezo = False
+        try:
+            async for pieza in _stream_modelo(modelo, queda_otro, messages, temperature, num_predict):
+                empezo = True
+                yield pieza
+            return
+        except LLMError as e:
+            # Con texto ya en pantalla no se cambia de modelo: repetiría o contradiría lo dicho.
+            if empezo or not queda_otro or not e.pasajero:
+                raise
+            _anotar_fallo(modelo, e)
+
+
+async def _stream_modelo(modelo: str, queda_otro: bool, messages: list[dict], temperature: float, num_predict: int) -> AsyncIterator[str]:
     url = f"{config.LLM_BASE_URL}/chat/completions"
-    cuerpo = _payload_openai(messages, True, temperature, num_predict)
-    timeout = httpx.Timeout(config.LLM_TIMEOUT, connect=10.0)
+    cuerpo = _payload_openai(messages, True, temperature, num_predict, modelo)
+    timeout, reintentos = _limites("stream", queda_otro)
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
-            for intento in range(config.LLM_REINTENTOS + 1):
+            for intento in range(reintentos + 1):
                 async with client.stream("POST", url, json=cuerpo, headers=_cabeceras()) as r:
-                    if r.status_code in _REINTENTABLES and intento < config.LLM_REINTENTOS:
+                    if r.status_code in _REINTENTABLES and intento < reintentos:
                         await r.aread()
                         await _espera(intento, r)
                         continue
@@ -188,15 +233,34 @@ async def _stream_openai(messages: list[dict], temperature: float, num_predict: 
         raise _error_conexion_api(e) from e
 
 
+def _limites(tipo: str, queda_otro: bool) -> tuple[httpx.Timeout, int]:
+    """Con otro modelo disponible se espera poco y no se reintenta: es más rápido pasar al otro."""
+    if queda_otro:
+        return httpx.Timeout(min(_ESPERA_CON_RESPALDO[tipo], config.LLM_TIMEOUT), connect=10.0), 0
+    return httpx.Timeout(config.LLM_TIMEOUT, connect=10.0), config.LLM_REINTENTOS
+
+
 async def _chat_once_openai(messages: list[dict], temperature: float, num_predict: int) -> str:
+    modelos = _modelos_a_probar()
+    for modelo in modelos[:-1]:
+        try:
+            return await _chat_once_modelo(modelo, True, messages, temperature, num_predict)
+        except LLMError as e:
+            if not e.pasajero:
+                raise
+            _anotar_fallo(modelo, e)
+    return await _chat_once_modelo(modelos[-1], False, messages, temperature, num_predict)
+
+
+async def _chat_once_modelo(modelo: str, queda_otro: bool, messages: list[dict], temperature: float, num_predict: int) -> str:
     url = f"{config.LLM_BASE_URL}/chat/completions"
-    cuerpo = _payload_openai(messages, False, temperature, num_predict)
-    timeout = httpx.Timeout(config.LLM_TIMEOUT, connect=10.0)
+    cuerpo = _payload_openai(messages, False, temperature, num_predict, modelo)
+    timeout, reintentos = _limites("completa", queda_otro)
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
-            for intento in range(config.LLM_REINTENTOS + 1):
+            for intento in range(reintentos + 1):
                 r = await client.post(url, json=cuerpo, headers=_cabeceras())
-                if r.status_code in _REINTENTABLES and intento < config.LLM_REINTENTOS:
+                if r.status_code in _REINTENTABLES and intento < reintentos:
                     await _espera(intento, r)
                     continue
                 break
