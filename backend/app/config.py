@@ -99,6 +99,13 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5
 
 # Mensajes de historial enviados al modelo (evita desbordar el contexto y perder el prompt de sistema).
 MAX_HISTORY = 12
+# Las APIs tienen contexto de sobra: con la consulta completa el paciente recuerda lo que ya dijo y no se contradice.
+MAX_HISTORY_API = 80
+
+
+def max_historial() -> int:
+    return MAX_HISTORY if LLM_PROVIDER == "ollama" else MAX_HISTORY_API
+
 
 # Activa los módulos de pruebas, plan y control aunque el caso NO esté validado por un profesional
 # (revision_clinica.estado != "validado"). Solo para demostraciones: la interfaz muestra el aviso

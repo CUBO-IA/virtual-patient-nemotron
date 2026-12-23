@@ -161,7 +161,7 @@ def _cargar(session_id: str) -> Session | None:
         return Session(
             id=session_id,
             caso=caso,
-            persona=persona,
+            persona=assign.persona_para_caso(persona, caso),
             nivel=d.get("nivel", {}),
             mensajes=mensajes,
             finished=bool(d.get("finished")),
@@ -250,13 +250,13 @@ def create(caso: dict, persona: dict, nivel: dict | None = None, modo: str = "co
     _hacer_espacio()
 
     cfg_nivel = nivel or {}
-    from . import seguimiento
+    from . import assign, seguimiento
     modulos = seguimiento.calcular_modulos_activos(cfg_nivel, caso)
 
     s = Session(
         id=id or uuid.uuid4().hex,
         caso=caso,
-        persona=persona,
+        persona=assign.persona_para_caso(persona, caso),
         nivel=cfg_nivel,
         modulos_activos=modulos,
         modo=modo,

@@ -509,6 +509,9 @@
       "fumiga sin mascarilla ni guantes",
       "toma diclofenaco casi a diario por dolor de espalda"
     ],
+    "persona": {
+      "ocupacion": "Trabajo agrícola en el campo"
+    },
     "datos_si_pregunta": {
       "dolor de espalda y pastillas": "toma diclofenaco casi todos los días porque le duele la espalda del trabajo",
       "agua": "en el trabajo casi no toma agua, solo cuando llega a la casa",
@@ -1504,7 +1507,7 @@
     ],
     "antecedentes": [
       "le dijeron hace dos años en la unidad de salud que tenía la tensión alta",
-      "le recetaron unas pastillas pero las dejó de tomar hace dos meses porque se sentía bien",
+      "le recetaron unas pastillas; se le acabaron hace dos meses y no siguió porque se sentía bien",
       "su papá murió de un derrame cerebral",
       "no padece de los bronquios"
     ],
@@ -1514,7 +1517,7 @@
       "fuma un par de cigarros al día los fines de semana"
     ],
     "datos_si_pregunta": {
-      "pastillas previas": "le habían dejado enalapril de 20 miligramos al día, pero se le acabaron y no fue a consulta",
+      "pastillas previas": "le habían dejado enalapril de 20 miligramos al día; se le acabaron y no fue a consulta",
       "dolor de pecho": "siente una pesadez en el pecho desde que empezó el dolor de cabeza, pero no se le va al brazo",
       "visión": "ve lucecitas brillantes cuando se agacha y se levanta rápido",
       "orina": "no ha tenido problemas al orinar ni ha visto sangre",
@@ -1992,6 +1995,9 @@
       "llevaba casco puesto pero era de los sencillos, no cerrado",
       "no había consumido bebidas alcohólicas antes del choque"
     ],
+    "persona": {
+      "ocupacion": "Reparto de pedidos en moto"
+    },
     "datos_si_pregunta": {
       "casco y golpe en cabeza": "llevaba casco pero se le salió al caer; se pegó un raspón en la frente pero no perdió el conocimiento",
       "velocidad y choque": "iba como a 40 por hora y un carro se le atravesó, cayó sobre el lado derecho",
@@ -2937,6 +2943,9 @@
       "trabaja vendiendo en el mercado de mayoreo desde la madrugada",
       "se moja seguido con las lluvias de la temporada"
     ],
+    "persona": {
+      "ocupacion": "Venta en el mercado de mayoreo"
+    },
     "datos_si_pregunta": {
       "flema y sangre": "la flema es espesa y amarilla oscura, ayer vio como hilitos de sangre pero poquito",
       "dolor de costado": "le duele como si le clavaran una aguja en el lado derecho de la espalda cuando tose",
@@ -3408,7 +3417,7 @@
       "pérdida de apetito y ha bajado varias libras de peso"
     ],
     "antecedentes": [
-      "hace seis meses falleció su esposo y se quedó viviendo sola",
+      "hace seis meses falleció su pareja y ahora vive sin nadie en la casa",
       "no tiene enfermedades físicas graves diagnosticadas",
       "no toma medicamentos para los nervios ni para dormir"
     ],
@@ -3417,9 +3426,13 @@
       "no sale a caminar ni habla casi con los vecinos",
       "no consume bebidas alcohólicas ni drogas"
     ],
+    "persona": {
+      "estado_civil": "viudo",
+      "hogar": "unipersonal"
+    },
     "datos_si_pregunta": {
       "ideas de muerte o autolesion": "a veces ha pensado que mejor quisiera dormirse y no despertar, pero nunca ha intentado hacerse daño",
-      "duelo y pérdida": "desde que murió su compañero de vida siente que la casa está vacía y que no tiene propósito",
+      "duelo y pérdida": "desde que murió su pareja siente que la casa está vacía y que no tiene propósito",
       "sueño": "se acuesta a las 9 pero se duerme hasta la 1, y se despierta a las 3 o 4 sin poder volver a dormir",
       "alimentación": "la comida no le sabe a nada, come solo por obligación unas tortillas con queso",
       "red de apoyo": "tiene una hija pero vive en otro departamento y la visita poco",
