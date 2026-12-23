@@ -3,6 +3,8 @@
 .layout-escritorio { grid-template-columns: minmax(0, 1fr); }
 .layout-escritorio .main { padding: 16px; }
 .btn-cambiar-vista { float: right; margin: 0 0 8px 12px; }
+/* Comparte fila con las pestañas, pero no le quita ancho a la escena ni al chat */
+.btn-cambiar-vista ~ :not(.tabs-consulta) { clear: right; }
 
 .esc {
   --madera: #9a6a40;

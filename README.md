@@ -17,7 +17,7 @@ Simulador de entrevistas clínicas para estudiantes de medicina. El estudiante c
 | Chat en streaming | El paciente responde en 2-4 frases con algo de emoción y muletillas propias (distintas en cada paciente), y cuenta los síntomas poco a poco, solo si se le pregunta. La voz lee el texto tal como se ve, con la «j» de la aspiración en los pacientes del oriente. |
 | Voz | 20 voces latinoamericanas repartidas por sexo y edad, con tono y ritmo según la edad. Cada paciente conserva siempre la suya. |
 | Personaje | «Ver paciente» muestra una ilustración (24 personajes según sexo, edad, peso y ocupación) que parpadea y mueve la boca con la voz. |
-| Vista de escritorio (en prueba) | El paciente de cuerpo completo, sentado frente a tu escritorio. Tocas su cuerpo para empezar una pregunta y los objetos del escritorio para ver el expediente, tomar signos, pedir pruebas o releer la conversación. Se abre con `http://localhost:5173/?vista=escritorio`. |
+| Vista de escritorio | Es la vista con la que se abre cada consulta: el paciente de cuerpo completo, sentado frente a tu escritorio. Tocas su cuerpo para empezar una pregunta y los objetos del escritorio para ver el expediente, tomar signos, pedir pruebas o releer la conversación. «Ver como chat» cambia a la vista clásica, que también se abre con `http://localhost:5173/?vista=clasica`. Las tareas, los exámenes y las urgencias usan siempre la clásica. |
 | Pistas | Tres niveles de pista sin revelar el diagnóstico; cada una resta puntos. |
 | Glosario | Términos coloquiales y de salud con ayuda emergente (35 entradas). |
 | Evaluación | Puntaje 0-100, diagnóstico real, qué preguntaste y qué faltó, señales de alarma y retroalimentación del modelo (texto plano, 3-5 frases). |
@@ -128,7 +128,7 @@ npm run dev
 | `SESIONES_TTL_HORAS` | `24` | Cuántas horas se conserva en disco una consulta guardada. |
 | `MAX_SESIONES_DISCO` | `500` | Máximo de consultas guardadas; al pasarse se borran las más antiguas. |
 | `SESIONES_DIR` | `.sesiones` | Carpeta donde se guardan (no se sube al repositorio). |
-| `AB_VISTA` | `false` | Prueba A/B: cada navegador empieza por la vista clásica o la de escritorio al azar y alterna en cada consulta. Los resultados quedan en `.datos/ab_vista.jsonl` (`AB_VISTA_ARCHIVO`) y se resumen con `python scripts/comparar_vistas.py`. |
+| `AB_VISTA` | `false` | Con `false` las consultas abren en la vista de escritorio. Con `true` se hace la prueba A/B: cada navegador empieza por la vista clásica o la de escritorio al azar y alterna en cada consulta. Los resultados quedan en `.datos/ab_vista.jsonl` (`AB_VISTA_ARCHIVO`) y se resumen con `python scripts/comparar_vistas.py`. |
 | `SEGUIMIENTO_DEMO` | `false` | Activa pruebas, plan y control aunque el caso **no** esté validado. Solo para demostraciones: la interfaz muestra «Contenido sin validar clínicamente». |
 | `CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por el backend. |
 
