@@ -3,13 +3,13 @@
  *
  * - `?vista=escritorio` o `?vista=clasica` en la dirección la fija y deja la consulta fuera de la prueba A/B.
  * - Con AB_VISTA=true en el servidor, cada navegador empieza por una al azar y alterna en cada consulta.
- * - Si no, la de siempre.
+ * - Si no, la de escritorio.
  */
 const CLAVE = 'pv_ab_vista'
 const VISTAS = ['clasica', 'escritorio']
 export const otraVista = (v) => (v === 'escritorio' ? 'clasica' : 'escritorio')
 
-export function vistaForzada() {
+function vistaForzada() {
   const v = new URLSearchParams(window.location.search).get('vista')
   return VISTAS.includes(v) ? v : null
 }
@@ -32,7 +32,7 @@ function leer() {
 export function elegirVista(pruebaActiva) {
   const fija = vistaForzada()
   if (fija) return { vista: fija, participante: null }
-  if (!pruebaActiva) return { vista: 'clasica', participante: null }
+  if (!pruebaActiva) return { vista: 'escritorio', participante: null }
   const { participante, siguiente } = leer()
   return { vista: siguiente, participante }
 }

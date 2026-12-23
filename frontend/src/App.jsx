@@ -31,7 +31,7 @@ import BannerTarea from './components/BannerTarea.jsx'
 import Entrega from './components/Entrega.jsx'
 import Intro from './intro/Intro.jsx'
 import OpinionVista from './consulta/OpinionVista.jsx'
-import { alternarVista, elegirVista, otraVista, vistaForzada } from './consulta/vista.js'
+import { alternarVista, elegirVista, otraVista } from './consulta/vista.js'
 import PruebasPanel from './components/PruebasPanel.jsx'
 import PlanForm, { PLAN_VACIO, planParaEnviar, validarPlan } from './components/PlanForm.jsx'
 import {
@@ -786,7 +786,7 @@ export default function App() {
 
               {fase === 'chat' && (
                 <>
-                  {(enPrueba || vistaForzada()) && (
+                  {!sesion.asignacion && (
                     <button type="button" className="btn btn-mini btn-cambiar-vista" onClick={cambiarVista}>
                       <i className={`bi ${enEscritorio ? 'bi-chat-left-text' : 'bi-person-workspace'}`} />{' '}
                       {enEscritorio ? 'Ver como chat' : 'Ver al paciente en el consultorio'}
