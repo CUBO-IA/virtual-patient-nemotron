@@ -1,0 +1,172 @@
+/* Vista de escritorio: el consultorio visto desde la silla del médico (AGENTS.md §25). */
+.app-escritorio { max-width: 1320px; }
+.layout-escritorio { grid-template-columns: minmax(0, 1fr); }
+.layout-escritorio .main { padding: 16px; }
+.btn-cambiar-vista { float: right; margin: 0 0 8px 12px; }
+
+.esc {
+  --madera: #9a6a40;
+  --madera-clara: #b98553;
+  --papel: #fffdf6;
+  --tinta: #2b2f3a;
+  position: relative;
+  height: clamp(400px, calc(100vh - 290px), 720px); /* con la caja de texto, cabe entera en la pantalla */
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #f4e8d2;
+  color: var(--tinta);
+}
+.esc-fondo { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Paciente */
+.esc-figura {
+  position: absolute;
+  bottom: 104px;
+  left: 50%;
+  height: calc(100% - 116px);
+  transform: translateX(-50%);
+}
+.ps { display: block; width: 100%; height: 100%; overflow: visible; }
+.ps-iniciales { font-size: 190px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.ps-antebrazo { transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.ps-tronco { transform-origin: 512px 1440px; animation: ps-respirar 4.2s ease-in-out infinite; }
+.ps.pensando .ps-tronco { animation: ps-pensar 2.4s ease-in-out infinite; }
+.ps.hablando .ps-tronco { animation: ps-hablar 2.2s ease-in-out infinite alternate; }
+.ps.escuchando .ps-tronco { animation: none; transform: scale(1.025); transition: transform 0.4s ease; }
+.ps-gesto .ps-antebrazo { animation: ps-gesto 1.6s ease-in-out infinite alternate; }
+.ps.entrando { animation: fadeIn 0.8s ease-out; }
+.ps-manguito { animation: fadeIn 0.4s ease-out; }
+@keyframes ps-respirar { 50% { transform: translateY(-4px) scaleY(1.004); } }
+@keyframes ps-pensar { 50% { transform: rotate(-1deg); } }
+@keyframes ps-hablar { from { transform: rotate(-0.7deg); } to { transform: rotate(0.9deg) translateY(-4px); } }
+@keyframes ps-gesto { from { transform: rotate(58deg); } to { transform: rotate(80deg); } }
+
+/* Partes del cuerpo: invisibles hasta pasar por encima o llegar con el teclado */
+.esc-zona {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 2px dashed transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.esc-zona span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+}
+.esc-zona:hover:not(:disabled), .esc-zona:focus-visible { background: rgba(130, 117, 229, 0.24); border-color: #5b4cc4; outline: none; }
+.esc-zona:hover:not(:disabled) span, .esc-zona:focus-visible span { opacity: 1; }
+.esc-zona:disabled { cursor: default; }
+
+/* Lo que dice */
+.esc-globo-zona { position: absolute; top: 20px; left: calc(50% + 21vh); right: 20px; max-width: 340px; }
+.esc-globo { position: relative; padding: 14px 16px; border: 3px solid var(--tinta); border-radius: 20px; background: #fff; animation: fadeIn 0.25s ease-out; }
+.esc-globo::before {
+  content: '';
+  position: absolute;
+  top: 40px;
+  left: -12px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border: solid var(--tinta);
+  border-width: 0 0 3px 3px;
+  transform: rotate(45deg);
+}
+.esc-globo-texto { position: relative; max-height: 26vh; overflow-y: auto; font-size: 1.02rem; line-height: 1.5; white-space: pre-wrap; }
+.esc-escuchar { margin-top: 8px; padding: 5px 12px; border: 0; border-radius: 999px; background: #e9e6fb; color: #43379c; cursor: pointer; }
+.esc-ayuda { margin: 0; padding: 12px 16px; border-radius: 14px; background: rgba(255, 253, 246, 0.94); font-size: 0.95rem; line-height: 1.45; }
+
+/* Hojas que se abren sobre el escritorio */
+.esc-hoja {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  bottom: 116px;
+  width: min(320px, calc(50% - 15vh));
+  min-width: 250px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: var(--papel);
+  box-shadow: 0 10px 28px rgba(60, 40, 20, 0.35);
+  animation: fadeIn 0.2s ease-out;
+}
+.esc-hoja header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.esc-hoja h2 { margin: 0; font-size: 1.05rem; color: var(--tinta); }
+.esc-hoja header button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--tinta); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.esc-hoja .perfil-paciente { margin: 0; animation: none; }
+.esc-hoja dl, .esc-hoja .signos-vitales dl { padding: 0; border: 0; background: none; }
+.esc-hoja dt, .esc-hoja .signos-vitales dt { color: #5c6270; font-weight: 600; }
+.esc-hoja dd, .esc-hoja .perfil-paciente dd, .esc-hoja .signos-vitales dd { color: var(--tinta); }
+.esc-hoja .signos-vitales h3 { display: none; }
+.esc-motivo { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #ddd3bd; line-height: 1.45; }
+.esc-motivo strong { display: block; font-size: 0.82rem; color: #5c6270; }
+.esc-hoja-notas { display: flex; flex-direction: column; }
+.esc-hoja .mensajes { flex: 1; height: auto; min-height: 0; padding: 0; border: 0; background: none; }
+.esc-hoja .msg { max-width: 94%; font-size: 0.9rem; }
+.esc-hoja .vacio { color: #5c6270; }
+
+/* Escritorio */
+.esc-escritorio {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(8px, 3vw, 44px);
+  height: 100px;
+  padding: 0 12px 8px;
+  border-top: 10px solid var(--madera-clara);
+  background: linear-gradient(180deg, var(--madera), #7d5432);
+  box-shadow: 0 -8px 18px rgba(60, 40, 20, 0.25);
+}
+.esc-objeto { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 6px; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.esc-objeto svg { width: 82px; height: 66px; margin-top: -26px; filter: drop-shadow(0 5px 4px rgba(40, 25, 10, 0.4)); transition: transform 0.18s ease; }
+.esc-objeto span { font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.esc-objeto:hover svg, .esc-objeto.activo svg { transform: translateY(-7px); }
+.esc-objeto:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 10px; }
+
+.opinion-vista { margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--line-subtle); border-radius: var(--radius-md); }
+.opinion-vista legend { padding: 0 6px; font-weight: 700; }
+.opinion-vista p { min-height: 1.4em; margin: 8px 0 0; font-size: 0.88rem; color: var(--text-muted); }
+.opinion-opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 760px) {
+  .btn-cambiar-vista { float: none; margin: 0 0 12px; }
+  .esc { height: 600px; }
+  .esc-figura { height: 380px; }
+  .esc-globo-zona { top: 12px; left: 12px; right: 12px; max-width: none; }
+  .esc-globo-texto { max-height: 84px; font-size: 0.96rem; }
+  .esc-globo { padding: 10px 14px; }
+  .esc-globo::before { top: auto; bottom: -13px; left: 50%; border-width: 0 3px 3px 0; }
+  .esc-escuchar { margin-top: 4px; }
+  .esc-hoja { width: auto; right: 16px; z-index: 2; }
+  .esc-escritorio { gap: 2px; padding: 0 4px 8px; }
+  .esc-objeto { padding: 0 3px; }
+  .esc-objeto svg { width: 54px; height: 44px; margin-top: -8px; }
+  .esc-objeto span { font-size: 0.7rem; }
+  .layout-escritorio .main { padding: 10px; }
+  .layout-escritorio .entrada { flex-wrap: wrap; border-radius: var(--radius-lg); }
+  .layout-escritorio .entrada input { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps, .ps-tronco, .ps-gesto .ps-antebrazo, .ps-manguito, .esc-globo, .esc-hoja { animation: none !important; }
+  .ps-antebrazo, .esc-objeto svg { transition: none; }
+}

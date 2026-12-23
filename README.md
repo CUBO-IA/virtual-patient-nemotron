@@ -15,8 +15,9 @@ Simulador de entrevistas clínicas para estudiantes de medicina. El estudiante c
 | 8 casos clínicos | Dengue, enfermedad renal crónica, diabetes tipo 2, crisis hipertensiva, trauma por accidente de tránsito, gastroenteritis, neumonía y depresión. |
 | Paciente coherente | Cada caso se asigna a una persona compatible (sexo, edad, zona y ocupación típicas). El perfil social de la persona ayuda a responder sobre su hogar, alimentación, actividad y trabajo cuando se lo preguntan y el caso no define esos temas. Habla en español salvadoreño, trata de usted al doctor y no revela el diagnóstico. |
 | Chat en streaming | El paciente responde en 2-4 frases con algo de emoción y muletillas propias (distintas en cada paciente), y cuenta los síntomas poco a poco, solo si se le pregunta. La voz lee el texto tal como se ve, con la «j» de la aspiración en los pacientes del oriente. |
-| Voz | Voz salvadoreña (Lorena/Rodrigo) con tono y ritmo según la edad. |
-| Personaje | «Ver paciente» muestra una ilustración (10 personajes según sexo y edad) que parpadea y mueve la boca con la voz. |
+| Voz | 20 voces latinoamericanas repartidas por sexo y edad, con tono y ritmo según la edad. Cada paciente conserva siempre la suya. |
+| Personaje | «Ver paciente» muestra una ilustración (24 personajes según sexo, edad, peso y ocupación) que parpadea y mueve la boca con la voz. |
+| Vista de escritorio (en prueba) | El paciente de cuerpo completo, sentado frente a tu escritorio. Tocas su cuerpo para empezar una pregunta y los objetos del escritorio para ver el expediente, tomar signos, pedir pruebas o releer la conversación. Se abre con `http://localhost:5173/?vista=escritorio`. |
 | Pistas | Tres niveles de pista sin revelar el diagnóstico; cada una resta puntos. |
 | Glosario | Términos coloquiales y de salud con ayuda emergente (35 entradas). |
 | Evaluación | Puntaje 0-100, diagnóstico real, qué preguntaste y qué faltó, señales de alarma y retroalimentación del modelo (texto plano, 3-5 frases). |
@@ -111,6 +112,7 @@ npm run dev
 | `LLM_MODEL` | `qwen2.5:7b` | Modelo local (Ollama) o el de `openai`. `qwen2.5:3b` es más rápido. |
 | `LLM_PROVIDER` | `auto` | `auto` usa la primera clave que encuentre (Gemini, Anthropic, OpenRouter) y, sin claves, `ollama`. También se puede fijar: `gemini`, `anthropic`, `openrouter`, `ollama` u `openai` (otra API con ese formato). |
 | `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` | — | Claves. Viven solo en el `.env` del servidor: no llegan al navegador, ni a `/api/health`, ni a los mensajes de error. |
+| `GEMINI_RESPALDO` | `gemini-3.5-flash-lite` | Modelo que contesta si el principal de Gemini está saturado o no responde. Vacío: sin respaldo. |
 | `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `OPENROUTER_MODEL` | `gemini-3.8-flash`, `claude-opus-5-6`, `google/gemini-3.8-flash` | Modelo de cada API. |
 | `LLM_BASE_URL`, `LLM_API_KEY` | — | Solo con `openai`: URL de la API y su clave. |
 | `LLM_EXTRA_BODY` | `{}` | Solo con `openai`: campos extra del cuerpo en JSON, p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5. |
@@ -126,6 +128,7 @@ npm run dev
 | `SESIONES_TTL_HORAS` | `24` | Cuántas horas se conserva en disco una consulta guardada. |
 | `MAX_SESIONES_DISCO` | `500` | Máximo de consultas guardadas; al pasarse se borran las más antiguas. |
 | `SESIONES_DIR` | `.sesiones` | Carpeta donde se guardan (no se sube al repositorio). |
+| `AB_VISTA` | `false` | Prueba A/B: cada navegador empieza por la vista clásica o la de escritorio al azar y alterna en cada consulta. Los resultados quedan en `.datos/ab_vista.jsonl` (`AB_VISTA_ARCHIVO`) y se resumen con `python scripts/comparar_vistas.py`. |
 | `SEGUIMIENTO_DEMO` | `false` | Activa pruebas, plan y control aunque el caso **no** esté validado. Solo para demostraciones: la interfaz muestra «Contenido sin validar clínicamente». |
 | `CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por el backend. |
 
@@ -283,8 +286,8 @@ Pensado para quien solo necesita **ver o editar la interfaz** (diseño, textos, 
 
 - Aparece la insignia «Vista previa» y un banner azul con el motivo y un botón **Reintentar conexión**.
 - Se puede recorrer **todo**: selector de niveles, ficha del paciente, pestaña de pruebas, plan de tratamiento, resultados y progreso. También funcionan las pistas.
-- **Solo se bloquea el envío de mensajes:** el campo de texto y el micrófono quedan desactivados.
-- El chat muestra dos mensajes de **ejemplo** (marcados «ejemplo», que no se envían ni cuentan como preguntas), para ver cómo se ven las burbujas. «Terminar y diagnosticar» queda habilitado.
+- El paciente espera a que le hablen, igual que con el modelo. El campo trae escrito un saludo de **ejemplo**: al pulsar «Enviar», el paciente responde con su motivo de consulta (marcados «ejemplo», no se envían ni cuentan como preguntas) y se habilita «Terminar y diagnosticar».
+- **Solo se bloquea escribir otros mensajes:** después del saludo, el campo de texto y el micrófono quedan desactivados.
 - La evaluación funciona igual, con la retroalimentación automática en lugar de la del modelo.
 
 Cómo arrancarlo en un equipo sin Ollama: `iniciar.bat` (avisa y sigue), o a mano el backend y el frontend como en [Ejecución manual](#ejecución-manual). Las voces y los avatares siguen necesitando internet.

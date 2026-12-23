@@ -59,19 +59,28 @@ if not exist "frontend\node_modules" (
 )
 
 REM 6. Verificar Ollama (se omite si el modelo es una API; ver LLM_PROVIDER y las claves en .env)
-set "LLM_PROVIDER=ollama"
-for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "LLM_PROVIDER=%%a"
-if /i not "%LLM_PROVIDER%"=="ollama" (
-    echo [INFO] Modelo por API: %LLM_PROVIDER%. No se usa Ollama para conversar.
+REM No uses aqui el nombre LLM_PROVIDER: el backend lo heredaria y taparia lo que diga el .env
+set "PROVEEDOR_ACTIVO=ollama"
+for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "PROVEEDOR_ACTIVO=%%a"
+if /i not "%PROVEEDOR_ACTIVO%"=="ollama" (
+    echo [INFO] Modelo por API: %PROVEEDOR_ACTIVO%. No se usa Ollama para conversar.
     goto :despues_de_ollama
 )
 echo [INFO] Verificando Ollama...
 curl -s --connect-timeout 2 http://localhost:11434/api/tags >nul 2>&1
+if not errorlevel 1 goto :ollama_activo
+REM Sin Ollama instalado, "start" detiene este archivo: se avisa y se sigue en modo vista previa
+where ollama >nul 2>&1
 if errorlevel 1 (
-    echo [AVISO] Iniciando ollama serve...
-    start "Ollama" /min ollama serve
-    timeout /t 3 /nobreak >nul
+    echo [AVISO] Ollama no esta instalado: la app abrira en MODO VISTA PREVIA.
+    echo         Podras recorrer toda la interfaz, pero el paciente no respondera.
+    goto :despues_de_ollama
 )
+echo [AVISO] Iniciando ollama serve...
+start "Ollama" /min ollama serve
+timeout /t 3 /nobreak >nul
+
+:ollama_activo
 
 REM 6b. Avisar si falta el modelo de lenguaje (no lo descarga solo: pesa unos 4.7 GB)
 set "LLM_MODEL=qwen2.5:7b"

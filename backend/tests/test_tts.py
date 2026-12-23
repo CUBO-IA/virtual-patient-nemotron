@@ -1,17 +1,42 @@
-"""Selección de voz salvadoreña. No llama al servicio de Microsoft."""
+"""Selección de voz del paciente. No llama al servicio de Microsoft."""
 
 import asyncio
+import json
+from pathlib import Path
 
 import pytest
 
-from app.tts_service import limpiar_texto_para_tts, resolver_voz, sintetizar_bytes, voz_y_perfil_persona
+from app.tts_service import VOCES_POR_GRUPO, limpiar_texto_para_tts, resolver_voz, sintetizar_bytes, voz_y_perfil_persona
+
+RAIZ = Path(__file__).resolve().parents[2]
 
 
 def test_voz_por_sexo_y_edad():
-    assert voz_y_perfil_persona({"sexo": "F", "edad": 22}) == ("es-SV-LorenaNeural", "joven")
-    assert voz_y_perfil_persona({"sexo": "m", "edad": 45}) == ("es-SV-RodrigoNeural", "adulto")
-    assert voz_y_perfil_persona({"sexo": "F", "edad": "68"}) == ("es-SV-LorenaNeural", "adulto_mayor")
-    assert voz_y_perfil_persona({"sexo": "F", "edad": None}) == ("es-SV-LorenaNeural", "adulto")
+    casos = [
+        ({"sexo": "F", "edad": 22}, "F", "joven"),
+        ({"sexo": "m", "edad": 45}, "M", "adulto"),
+        ({"sexo": "F", "edad": "68"}, "F", "adulto_mayor"),
+        ({"sexo": "M", "edad": 60}, "M", "adulto_mayor"),
+        ({"sexo": "F", "edad": None}, "F", "adulto"),
+        ({}, "M", "adulto"),
+    ]
+    for persona, sexo, grupo in casos:
+        voz, perfil = voz_y_perfil_persona(persona)
+        assert perfil == grupo and voz in VOCES_POR_GRUPO[(sexo, grupo)]
+
+
+def test_ninguna_voz_se_repite_entre_grupos_y_todas_se_reconocen():
+    voces = [v for grupo in VOCES_POR_GRUPO.values() for v in grupo]
+    assert len(voces) == len(set(voces))
+    assert all(resolver_voz(v) == v for v in voces)  # si no, sonaría Rodrigo
+
+
+def test_cada_paciente_conserva_su_voz_y_se_usan_todas():
+    # Valor fijo: si cambia, los pacientes cambiarían de voz entre versiones o arranques.
+    assert voz_y_perfil_persona({"id": "p_001", "sexo": "F", "edad": 67}) == ("es-CO-SalomeNeural", "adulto_mayor")
+    personas = json.loads((RAIZ / "data" / "personas.json").read_text(encoding="utf-8"))
+    usadas = {voz_y_perfil_persona(p)[0] for p in personas}
+    assert usadas == {v for grupo in VOCES_POR_GRUPO.values() for v in grupo}
 
 
 def test_resolver_voz_ignora_mayusculas():
@@ -32,8 +57,6 @@ def test_limpiar_texto_para_tts():
 
 
 # ---------------------------------------------------------------- streaming y caché (sin llamar a Microsoft)
-
-import json
 
 from fastapi.testclient import TestClient
 

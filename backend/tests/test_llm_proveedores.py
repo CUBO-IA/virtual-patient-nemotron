@@ -254,3 +254,80 @@ def test_json_env_invalido_se_ignora(monkeypatch, capsys):
     assert config._json_env("LLM_EXTRA_BODY_PRUEBA") == {}
     monkeypatch.setenv("LLM_EXTRA_BODY_PRUEBA", '{"reasoning_effort": "none"}')
     assert config._json_env("LLM_EXTRA_BODY_PRUEBA") == {"reasoning_effort": "none"}
+
+
+# ---------------------------------------------------------------- respaldo de Gemini
+
+@pytest.fixture
+def gemini(monkeypatch, api):
+    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
+    monkeypatch.setattr(config, "LLM_MODEL", "principal")
+    monkeypatch.setattr(config, "LLM_RESPALDO", "respaldo")
+    monkeypatch.setitem(llm._principal_en_pausa, "hasta", 0.0)
+    return api
+
+
+def _modelos(llamadas) -> list[str]:
+    return [json.loads(r.content)["model"] for r in llamadas]
+
+
+def _caido(fallo):
+    """Servidor en el que el modelo principal falla y el respaldo contesta."""
+    def responder(r):
+        cuerpo = json.loads(r.content)
+        if cuerpo["model"] == "principal":
+            if fallo == "demora":
+                raise httpx.ReadTimeout("lento", request=r)
+            return httpx.Response(fallo, json={"error": {"message": "high demand"}})
+        if cuerpo["stream"]:
+            return httpx.Response(200, content=_sse("Buenos ", "días"))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Buenos días"}}]})
+    return responder
+
+
+@pytest.mark.parametrize("fallo", [503, 429, "demora"])
+def test_si_gemini_esta_saturado_contesta_el_respaldo_y_luego_se_le_pregunta_primero(gemini, fallo):
+    llamadas = gemini(_caido(fallo))
+    assert _juntar(llm.stream_chat(MENSAJES)) == "Buenos días"
+    assert _modelos(llamadas) == ["principal", "respaldo"]  # sin reintentar el principal
+    assert asyncio.run(llm.chat_once(MENSAJES)) == "Buenos días"
+    assert _modelos(llamadas)[2:] == ["respaldo"]
+
+
+def test_chat_once_tambien_usa_el_respaldo(gemini):
+    llamadas = gemini(_caido(503))
+    assert asyncio.run(llm.chat_once(MENSAJES)) == "Buenos días"
+    assert _modelos(llamadas) == ["principal", "respaldo"]
+
+
+def test_una_clave_rechazada_no_pasa_al_respaldo(gemini):
+    llamadas = gemini(lambda r: httpx.Response(401, json={"error": {"message": "bad key"}}))
+    with pytest.raises(llm.LLMError, match="GEMINI_API_KEY"):
+        _juntar(llm.stream_chat(MENSAJES))
+    assert _modelos(llamadas) == ["principal"]
+
+
+def test_con_texto_ya_enviado_no_se_cambia_de_modelo(gemini):
+    class Cortado(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield _sse("Me duele", final=False)
+            raise httpx.ReadTimeout("corte")
+
+    llamadas = gemini(lambda r: httpx.Response(200, stream=Cortado()))
+    with pytest.raises(llm.LLMError):
+        _juntar(llm.stream_chat(MENSAJES))
+    assert _modelos(llamadas) == ["principal"]
+
+
+def test_sin_respaldo_se_reintenta_el_principal(gemini, monkeypatch):
+    monkeypatch.setattr(config, "LLM_RESPALDO", "")
+    llamadas = gemini(_caido(503))
+    with pytest.raises(llm.LLMError, match="503"):
+        _juntar(llm.stream_chat(MENSAJES))
+    assert _modelos(llamadas) == ["principal"] * 3
+
+
+def test_el_respaldo_se_puede_cambiar_o_apagar_en_el_env():
+    assert config.resolver_llm({"GEMINI_API_KEY": "g"})["respaldo"].startswith("gemini")
+    assert config.resolver_llm({"GEMINI_API_KEY": "g", "GEMINI_RESPALDO": ""})["respaldo"] == ""
+    assert config.resolver_llm({"ANTHROPIC_API_KEY": "k"})["respaldo"] == ""

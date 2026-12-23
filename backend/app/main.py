@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 
-from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
+from . import asignaciones, assign, auth, avatars, config, consultas, cuentas, db, docente, evaluate, experimento, explicar, habla, llm, niveles, prompts, rag, seguimiento, sessions, signos, tts_service, urgencias
 from .models import ChatIn, ExplicarIn, FinishIn, PruebasRequestIn, SessionCreateIn, TriajeIn
 
 app = FastAPI(title="Paciente Virtual")
@@ -34,6 +34,7 @@ app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_meth
 app.include_router(cuentas.router)
 app.include_router(docente.router)
 app.include_router(asignaciones.router)
+app.include_router(experimento.router)
 
 
 def _sse(data: dict, event: str | None = None) -> str:
@@ -63,6 +64,7 @@ async def health():
     info["seguimiento_demo"] = config.SEGUIMIENTO_DEMO
     info["urgencias"] = urgencias.disponible()
     info["cuentas"] = config.AUTH_MODE if auth.cuentas_activas() else "off"
+    info["ab_vista"] = config.AB_VISTA
     info["ok"] = info["ollama"] and info["modelo_disponible"] and info["datos"] and info["niveles"]
     return info
 
@@ -238,6 +240,7 @@ async def crear_sesion(request: Request, body: SessionCreateIn | None = None):
         raise HTTPException(503, str(e))
 
     s = sessions.create(caso, persona, nivel=cfg_nivel, modo=modo, usuario_id=usuario_id)
+    experimento.iniciar(s, body.experimento if body else None)
     return _payload_consulta(s)
 
 
@@ -566,4 +569,5 @@ async def terminar(session_id: str, body: FinishIn):
         s.unlock()
     sessions.guardar(s)
     consultas.registrar(s, s.result, body.diagnostico_estudiante.strip())
+    experimento.terminar(s)
     return _salida_finish(s)

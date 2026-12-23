@@ -1,4 +1,18 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
+
+
+class VistaIn(BaseModel):
+    """Prueba A/B de la vista de consulta (experimento.py). `participante` es un código al azar del navegador."""
+    vista: Literal["clasica", "escritorio"]
+    participante: str = Field(pattern=r"^[0-9a-f-]{16,40}$")
+
+
+class ExperimentoIn(BaseModel):
+    cambio: bool = False  # cambió de vista a mitad de la consulta
+    zona: bool = False  # tocó una parte del cuerpo
+    opinion: int | None = Field(default=None, ge=1, le=5)
 
 
 class SessionCreateIn(BaseModel):
@@ -6,6 +20,7 @@ class SessionCreateIn(BaseModel):
     caso_id: str | None = None
     modo: str = "consulta"
     asignacion_id: str | None = Field(default=None, max_length=64)  # empezar una tarea o examen del docente
+    experimento: VistaIn | None = None  # solo se usa con AB_VISTA=true
 
 
 class ChatIn(BaseModel):

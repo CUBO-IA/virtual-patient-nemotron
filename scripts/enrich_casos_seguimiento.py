@@ -353,7 +353,7 @@ ENRIQUECIMIENTO = {
             "ramas": {
                 "empeora": {
                     "condicion": "hay_contraindicado o disposicion_insuficiente",
-                    "relato": "Doctor, me volvió un dolor de cabeza palpitante en la nuca bien fuerte y siento que me zumban los oídos, la maquinita me marca arriba de 180."
+                    "relato": "Doctor, me volvió un dolor de cabeza bien fuerte, que me late en la parte de atrás, y siento que me zumban los oídos, la maquinita me marca arriba de 180."
                 },
                 "parcial": {
                     "condicion": "disposicion_aceptable o faltan_indicaciones_esenciales",

@@ -1,6 +1,7 @@
 """Elección del proveedor según las claves, y Claude con su SDK (servidor simulado, sin red)."""
 import asyncio
 import json
+import re
 
 import pytest
 
@@ -25,6 +26,13 @@ def test_el_modelo_local_del_env_no_se_envia_a_una_api():
     r = config.resolver_llm({"GEMINI_API_KEY": "g", "LLM_MODEL": "qwen2.5:7b"})
     assert r["modelo"].startswith("gemini") and r["clave"] == "g" and r["margen"] > 0
     assert config.resolver_llm({"LLM_MODEL": "qwen2.5:3b"})["modelo"] == "qwen2.5:3b"
+
+
+def test_iniciar_bat_no_fija_variables_que_tapan_el_env():
+    """El backend hereda el entorno de iniciar.bat y lo heredado gana al .env: fijar LLM_PROVIDER ahí anulaba las claves."""
+    bat = (config.ROOT / "iniciar.bat").read_text(encoding="utf-8")
+    fijadas = {v.upper() for v in re.findall(r'\bset\s+"?(\w+)=', bat, re.IGNORECASE)}
+    assert not {v for v in fijadas if v == "LLM_PROVIDER" or v.endswith(("_API_KEY", "_MODEL")) and v != "LLM_MODEL"}
 
 
 @pytest.fixture

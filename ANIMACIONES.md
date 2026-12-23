@@ -4,7 +4,7 @@ Guía para que el paciente se vea "vivo" (respira, habla, siente dolor) y para q
 
 > Adaptada a este proyecto (React + Vite, FastAPI, voz de Edge TTS). Reemplaza a `animaciones-pacientes.md`, que asumía un proyecto distinto.
 >
-> **Decisión actual: personajes ilustrados con capas** (10 pacientes según sexo y edad, §5). DiceBear dejó de mostrarse; el backend aún envía `avatar_url` y se conserva como dato, pero la interfaz no lo usa.
+> **Decisión actual: personajes ilustrados con capas** (24 pacientes según sexo, edad, peso y ocupación, §5). DiceBear dejó de mostrarse; el backend aún envía `avatar_url` y se conserva como dato, pero la interfaz no lo usa.
 >
 > **Estado:** los pasos 1 a 5 están implementados con el sistema de personajes ilustrados: parpadeo, boca sincronizada con el audio real (Web Audio), estados con movimiento muy leve y respaldo sin internet. La «j» se ve en pantalla solo desde el nivel 2 y la voz siempre pronuncia con ella (§7).
 
@@ -120,12 +120,16 @@ Si más adelante quieren un estilo pixel art, la idea sería **6 arquetipos** (h
 
 Cada paciente se dibuja con **3 imágenes apiladas** dentro de un recuadro de 140 px (`.paciente-stage`): `base.png` (cuerpo y cara), `ojos*.png` y `boca*.png`. Código: `frontend/src/components/PacienteAnimado.jsx`.
 
-**Qué personaje se elige** (`getPatientId`): hay 10, 5 mujeres y 5 hombres, por sexo y edad (menos de 25, 25 a 59 y 60 o más; en cada grupo medio y mayor hay dos y se desempata con un hash estable del nombre). Con 150 personas y 10 dibujos, varios pacientes comparten ilustración; es una decisión consciente.
+**Qué personaje se elige** (`getPatientId`, en `frontend/src/hooks/personajes.js`): hay 24, 12 mujeres y 12 hombres. Se filtran por sexo, edad e IMC; si alguno representa la ocupación (campo, venta de comida, oficios), se prefiere, y se desempata con un hash estable. Son datos que el estudiante ya ve en la ficha. Con 150 personas y 24 dibujos, varios pacientes comparten ilustración; es una decisión consciente.
+
+**Dos orígenes:** `paciente_01` a `10` son ilustraciones PNG; `11` a `24` son SVG generados por `node scripts/dibujar_personajes.mjs`. Para cambiar uno de estos, edita el script (rasgos) o `consulta/ropa.js` (colores) y vuelve a generarlos; no edites los SVG a mano. Para añadir otro: una entrada en el script, en `ropa.js` y en `personajes.js`.
 
 | Capa | Variantes |
 |---|---|
 | Ojos | `ojos`, `ojos_cerrados` (parpadeo cada 3 a 6 s) y `ojos_dolor` (si el motivo menciona dolor) |
 | Boca | `boca_cerrada`, `boca_entreabierta`, `boca_abierta`, `boca_o` y `boca_dolor` |
+
+En los PNG, la ceja normal está pintada en `base.png`; `ojos_dolor` la tapa con piel y dibuja la misma ceja inclinada (`scripts/cejas_dolor.py`). No dibujes líneas encima de la ceja: se ven dos. `base.png` tampoco lleva boca: `scripts/bocas_png.py` la borra partiendo de `paciente_NN.png`, que es la cara completa; ejecútalo antes que el de las cejas.
 
 **Sincronía con la voz.** `Chat.jsx` avisa con los eventos `pv-audio-play` y `pv-audio-stop` y guarda el audio en `window.__pvCurrentAudio`. El componente conecta ese audio a un `AnalyserNode` de Web Audio y, cada ~90 ms, elige la forma de la boca según el volumen medio del espectro (menos de 12 = cerrada, menos de 40 = entreabierta, más de 40 alterna abierta y «o»). Si no puede analizar el audio, usa una cadencia fija mientras el estado es `hablando`. Medido con la voz real del servidor, las sílabas dan un volumen medio de ~50 y las pausas de ~3, así que los umbrales funcionan.
 

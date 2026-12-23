@@ -29,6 +29,7 @@ export default function UrgenciasPanel({
   onVozEstado,
   onEscuchando,
   vistaPrevia = false,
+  saludoEjemplo = '',
   onNueva,
   onSalir,
 }) {
@@ -153,6 +154,7 @@ export default function UrgenciasPanel({
         enviando={enviando}
         onSend={onSend}
         sinEnvio={vistaPrevia || chatCerrado}
+        saludoEjemplo={chatCerrado ? '' : saludoEjemplo}
         nombre={sesion.paciente.nombre}
         nivel={null}
         onVozEstado={onVozEstado}
