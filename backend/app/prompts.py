@@ -9,18 +9,38 @@ def _lista(items: list[str]) -> str:
     return "; ".join(items) if items else "ninguno"
 
 
-_TEMAS_PERFIL = {
-    "vive_con": ("hogar", "vive con", "viven con", "vive solo", "vive sola", "viviendo solo", "viviendo sola", "vivienda", "convive"),
-    "dieta": ("comida", "aliment", "dieta", "comer", "come", "bebida", "refresco", "cafe", "pupusa", "alcohol"),
-    "actividad_fisica": ("ejercicio", "actividad", "camina", "caminar", "corre", "correr", "deporte", "futbol", "bicicleta"),
-    "trabajo": ("trabajo", "trabaja", "trabajar", "ocupacion", "empleo", "empleado", "negocio", "oficio", "repart", "pedido", "entreg", "transporte"),
+# Qué frases del caso definen ya cada tema (entonces manda el caso y no el perfil de la persona).
+_TEMAS_CASO = {
+    "vive_con": r"\b(viv(e|en|ia|iendo) (con|sol[oa]|sin nadie)|convive\w*)\b",
+    "dieta": r"\b(comidas?|come|comer|dieta|aliment\w+|refrescos?|pupusas?|cafe)\b",
+    "actividad_fisica": r"\b(ejercicios?|deportes?|futbol|bicicleta|actividad fisica|sale a (caminar|correr))\b",
+    "trabajo": r"\b(trabaj\w+|ocupacion|empleo|negocio|oficio|repart\w+|labores del hogar)\b",
 }
+# Preguntas sociales. Se buscan frases y no palabras sueltas: «¿cuándo comenzó?» no es de comida, y «¿alguien en su
+# familia tiene azúcar?» no es de con quién vive. Una pregunta clínica mal clasificada hace que el paciente se contradiga.
 _TEMAS_PREGUNTA = {
-    "vive_con": ("con quien vive", "vive con", "convive", "hogar", "familia"),
-    "dieta": ("comida", "aliment", "dieta", "comer", "come", "bebida", "refresco"),
-    "actividad_fisica": ("ejercicio", "actividad", "camina", "caminar", "corre", "correr", "deporte", "futbol", "bicicleta"),
-    "trabajo": ("trabajo", "trabaja", "trabajar", "ocupacion", "empleo", "dedica", "oficio", "negocio"),
+    "vive_con": (
+        r"\b((con )?quien(es)? (mas )?(vive|viven|convive|comparte)|vive (usted )?(sol[oa]|con|acompanad[oa])|viven? con usted|"
+        r"convive|comparte (la |su )?(casa|vivienda|hogar)|(cuentem?e|hableme|digame) (un poco )?(de|sobre) su (familia|hogar)|"
+        r"(compone|conforma|integra)\w* su (familia|hogar)|estado civil|(es|esta) (usted )?(casad|solter|viud|divorciad|separad|acompanad)[oa]|"
+        r"tiene (usted )?(espos[oa]|pareja|marido|mujer|companer[oa]))\b"
+    ),
+    "dieta": r"\b(come|comer|desayuna|almuerza|cena|dieta|se alimenta|alimentacion|comidas)\b",
+    "actividad_fisica": (
+        r"\b(ejercicios?|deportes?|actividad(es)? fisicas?|nivel de actividad|futbol|bicicleta|caminatas?|"
+        r"sale a (caminar|correr|trotar)|camina (al menos|todos|seguido|diario|mucho|bastante))\b"
+    ),
+    "trabajo": (
+        r"\b(se dedica|(en|de) que trabaja|donde trabaja|que trabajo (tiene|hace)|trabaja (usted )?(como|en|de)|tiene (trabajo|empleo)|"
+        r"ocupacion|oficio|profesion|(cual|como|que tal|condiciones|cuentem?e|hableme|describame)[a-z ]* su (trabajo|empleo|negocio)|rutina)\b"
+    ),
 }
+# Con estas palabras la pregunta es sobre un síntoma o un antecedente aunque nombre la comida o el ejercicio.
+_PREGUNTA_CLINICA = re.compile(
+    r"\b(duel\w+|dolor\w*|ahog\w+|fatig\w+|mare\w+|vomit\w+|nauseas?|asco|devuelv\w+|devolv\w+|devuelt\w+|arroj\w+|alivi\w+|empeor\w+|"
+    r"alergi\w+|insipid\w+|desgano|hambre|apetito|peso|le cae mal|diarrea|hinch\w+|le cuesta|dejado|antes de comer|despues de comer|"
+    r"(al|cuando) (come|comer|camina|caminar|corre|correr|hace|hacer))\b"
+)
 _ETIQUETAS_PERFIL = {
     "vive_con": "casa",
     "dieta": "come",
@@ -28,11 +48,11 @@ _ETIQUETAS_PERFIL = {
     "trabajo": "trabajo",
 }
 _MAX_CARACTERES_PERFIL = 350
+_MAX_CARACTERES_SISTEMA = 4800  # con NUM_CTX=2048 (ver test_prompt_habla.MAX_CHARS_PROMPT)
 
 
-def _texto_cubre_tema(texto: str, claves: tuple[str, ...]) -> bool:
-    normalizado = habla._norm(texto)
-    return any(re.search(rf"\b{re.escape(clave)}\w*\b", normalizado) for clave in claves)
+def _define_tema(texto: str, campo: str) -> bool:
+    return re.search(_TEMAS_CASO[campo], habla._norm(texto)) is not None
 
 
 def _texto_social_caso(caso: dict) -> str:
@@ -49,7 +69,7 @@ def _texto_social_caso(caso: dict) -> str:
 
 
 def _campo_cubierto_por_caso(caso: dict, campo: str) -> bool:
-    return _texto_cubre_tema(_texto_social_caso(caso), _TEMAS_PERFIL[campo])
+    return _define_tema(_texto_social_caso(caso), campo)
 
 
 def _fragmentos_tema_caso(caso: dict, campo: str) -> list[str]:
@@ -62,16 +82,19 @@ def _fragmentos_tema_caso(caso: dict, campo: str) -> list[str]:
             candidatos = [str(item) for item in valor]
         else:
             candidatos = [str(valor)]
-        fragmentos.extend(item for item in candidatos if item and _texto_cubre_tema(item, _TEMAS_PERFIL[campo]))
+        fragmentos.extend(item for item in candidatos if item and _define_tema(item, campo))
     return fragmentos
 
 
 def _campos_perfil_preguntados(pregunta: str) -> tuple[str, ...]:
-    campos = tuple(campo for campo, claves in _TEMAS_PREGUNTA.items() if _texto_cubre_tema(pregunta, claves))
-    if _texto_cubre_tema(pregunta, ("rutina",)):
-        if _texto_cubre_tema(pregunta, ("ejercicio", "actividad", "deporte", "caminar", "futbol")):
-            return ("actividad_fisica",)
-        return ("trabajo",)
+    normalizada = habla._norm(pregunta)
+    clinica = _PREGUNTA_CLINICA.search(normalizada) is not None
+    campos = tuple(
+        campo for campo, patron in _TEMAS_PREGUNTA.items()
+        if re.search(patron, normalizada) and not (clinica and campo != "vive_con")
+    )
+    if "actividad_fisica" in campos and "rutina" in normalizada:
+        return tuple(campo for campo in campos if campo != "trabajo")  # «rutina de ejercicios» no es el trabajo
     return campos
 
 
@@ -88,6 +111,60 @@ def _instruccion_cuerpo(pregunta: str | None, persona: dict, caso: dict) -> str:
         f"Si preguntan tu peso o estatura: pesas unas {a['peso_lb']} libras y mides {a['estatura_m']:.2f} m; "
         "dilo así y no inventes más datos de tu cuerpo. Si preguntan si cambió tu peso, manda lo que dice el caso."
     )
+
+
+_PREGUNTA_INICIO = re.compile(
+    r"\b(desde (cuando|que (dia|fecha|hora))|cuando (le |se |te )?(empez|comenz|inici)\w*|hace cuanto|cuant[oa]s? (tiempo|dias|horas|semanas|meses) (hace|lleva|tiene)|"
+    r"(que dia|primera vez)[a-z ]*(empez|comenz|inici|sintio)\w*)\b"
+)
+
+
+_TIEMPO_MOTIVO = re.compile(
+    r"\b((?:hace )?(?:un|unos|unas|una|dos|tres|cuatro|cinco|\d+) (?:horas?|d[ií]as?|semanas?|mes(?:es)?)|esta (?:mañana|tarde|noche))\b",
+    re.IGNORECASE,
+)
+_PALABRAS_GENERICAS = {"dolor", "otros", "cuerpo", "lados", "cantidad", "tomadas", "previas", "caracteristicas", "malestar", "problemas"}
+
+
+def _raices(texto: str) -> set[str]:
+    """Primeras 5 letras de cada palabra con contenido: «vómitos» y «vomitado» coinciden."""
+    return {p[:5] for p in habla._norm(texto).split() if len(p) >= 5 and p not in _PALABRAS_GENERICAS}
+
+
+def _datos_preguntados(pregunta: str, caso: dict) -> list[str]:
+    raices, datos = _raices(pregunta), []
+    for tema, dato in caso.get("datos_si_pregunta", {}).items():
+        claves = _raices(tema)
+        if len(claves) > 1:
+            claves.discard("famil")  # «vecinos o familiares enfermos» no responde por los antecedentes de la familia
+        if raices & claves:
+            datos.append(dato)
+    return datos
+
+
+def _instruccion_dato(pregunta: str | None, caso: dict) -> str:
+    """El dato del caso que nombra la pregunta, junto a ella: así el modelo no lo niega antes de contarlo
+    («no, doctor, no he vomitado. Solo he vomitado dos veces hoy»)."""
+    datos = _datos_preguntados(pregunta, caso)[:2] if pregunta and not _campos_perfil_preguntados(pregunta) else []
+    if not datos:
+        return ""
+    return (
+        f"De esto sabes: «{'; '.join(datos)}». Si contesta la pregunta, empieza por ese dato en primera persona («me», «he»), "
+        "sin un «no» que lo contradiga."
+    )
+
+
+def _instruccion_inicio(pregunta: str | None, caso: dict) -> str:
+    """Cuándo empezó, sacado del motivo; sin recordarlo, el modelo decía «ayer» en un caso de tres días."""
+    tiempo = _TIEMPO_MOTIVO.search(caso["motivo_consulta"])
+    if not pregunta or not tiempo or not _PREGUNTA_INICIO.search(habla._norm(pregunta)):
+        return ""
+    cuando = tiempo.group(1).lower()
+    if not cuando.startswith(("hace", "esta")):
+        cuando = f"hace {cuando}"
+    if _datos_preguntados(pregunta, caso):  # ese síntoma puede tener su propia fecha
+        return f"El malestar en general empezó {cuando}."
+    return f"Empieza tu respuesta con «{cuando[0].upper()}{cuando[1:]}, doctor» y no menciones otro tiempo, ni «ayer» ni «anoche»."
 
 
 def _frase_laboral(valor: str) -> str:
@@ -122,40 +199,60 @@ def _frase_laboral(valor: str) -> str:
     return f"Mi trabajo es {texto}."
 
 
+_ESTADO_CIVIL = {
+    "soltero": ("soltero", "soltera"), "casado": ("casado", "casada"), "separado": ("separado", "separada"),
+    "viudo": ("viudo", "viuda"), "divorciado": ("divorciado", "divorciada"),
+    "union_libre": ("acompañado", "acompañada"),
+}
+
+
+def _frase_hogar(persona: dict) -> str:
+    """Con quién vive según la ficha que ve el estudiante (`hogar`), para quien no tiene ese dato en el perfil."""
+    hogar = persona.get("hogar")
+    if hogar == "unipersonal":
+        return "vives sola" if persona.get("sexo") == "F" else "vives solo"
+    if hogar == "pareja":
+        return "vives con tu pareja"
+    if hogar == "nuclear" and persona.get("estado_civil") in ("casado", "union_libre"):
+        return "vives con tu pareja y tus hijos"
+    return "vives con tu familia"
+
+
+def _dato_social(campo: str, persona: dict, caso: dict) -> str:
+    """Lo que el paciente sabe de su vida sobre un tema: primero el caso, luego su perfil y, si falta, algo neutro.
+
+    Nunca queda «no lo sé»: nadie ignora con quién vive o qué come, y el modelo se desmentía en la misma respuesta."""
+    perfil = persona.get("perfil") if isinstance(persona.get("perfil"), dict) else {}
+    fragmentos = _fragmentos_tema_caso(caso, campo)[:2]  # el resto ya está en el prompt; así la instrucción es corta
+    if fragmentos:
+        if campo == "trabajo" and "ocupacion" not in caso.get("persona", {}):  # el caso habla del trabajo, no dice cuál es
+            fragmentos = [str(perfil.get("trabajo") or persona.get("ocupacion") or ""), *fragmentos]
+        return "; ".join(f for f in fragmentos if f)
+    if perfil.get(campo):
+        return str(perfil[campo])
+    return {
+        "vive_con": _frase_hogar(persona),
+        "dieta": "lo normal de la casa, sin nada especial que contar",
+        "actividad_fisica": "nada fijo que contar, solo el movimiento de todos los días",
+        "trabajo": str(persona.get("ocupacion") or "lo que va saliendo"),
+    }[campo]
+
+
 def _instruccion_perfil_social(pregunta: str | None, persona: dict, caso: dict) -> str:
-    if not pregunta:
-        return ""
-    campos = _campos_perfil_preguntados(pregunta)
+    campos = _campos_perfil_preguntados(pregunta) if pregunta else ()
     if not campos:
         return ""
-    perfil = persona.get("perfil")
-    campos_perfil = tuple(
-        campo for campo in campos
-        if isinstance(perfil, dict) and perfil.get(campo) and not _campo_cubierto_por_caso(caso, campo)
+    perfil = persona.get("perfil") if isinstance(persona.get("perfil"), dict) else {}
+    if campos == ("trabajo",) and perfil.get("trabajo") and not _campo_cubierto_por_caso(caso, "trabajo"):
+        return f"Responde exactamente: «{_frase_laboral(str(perfil['trabajo']))[:-1]}, doctor». No agregues detalles ausentes ni síntomas."
+    datos = [f"{_ETIQUETAS_PERFIL[campo]}: {_dato_social(campo, persona, caso)}" for campo in campos]
+    civil = _ESTADO_CIVIL.get(persona.get("estado_civil") or "")
+    if "vive_con" in campos and civil:
+        datos.append(f"estado civil: {civil[persona.get('sexo') == 'F']}")
+    return (
+        f"Contesta solo lo que te preguntan con estos datos tuyos: «{'; '.join(datos)}». "
+        "No digas que no lo sabes ni agregues otros datos o síntomas."
     )
-    if not campos_perfil:
-        cubiertos = tuple(campo for campo in campos if _campo_cubierto_por_caso(caso, campo))
-        if cubiertos:
-            tema = cubiertos[0]
-            fragmentos = _fragmentos_tema_caso(caso, tema)
-            if fragmentos:
-                return f"Para { _ETIQUETAS_PERFIL[tema] }, usa solo este dato del caso: «{'; '.join(fragmentos)}». No inventes más detalles."
-            return f"El caso ya define {_ETIQUETAS_PERFIL[tema]}; responde solo con lo que aparece ahí y no inventes otros datos."
-        if "trabajo" in campos and persona.get("ocupacion"):
-            return f"Responde exactamente: «Mi ocupación es {persona['ocupacion']}. No le sabría decir más de mi trabajo, doctor»."
-        temas = ", ".join(_ETIQUETAS_PERFIL[campo] for campo in campos)
-        return f"No hay datos de {temas} en este caso ni en tu perfil; di que no lo sabes y no inventes."
-    campos = campos_perfil
-    if "trabajo" in campos:
-        frase = _frase_laboral(str(perfil["trabajo"]))
-        segundo = "mi rutina" if _texto_cubre_tema(pregunta, ("rutina",)) else "mi trabajo"
-        return (
-            f"Responde exactamente con estas dos frases: «{frase} "
-            f"No le sabría decir más de {segundo}, doctor». No agregues detalles ausentes ni síntomas."
-        )
-    etiquetas = ", ".join(_ETIQUETAS_PERFIL[campo] for campo in campos)
-    valores = "; ".join(str(perfil[campo]) for campo in campos if perfil.get(campo))
-    return f"Responde la pregunta social sobre {etiquetas} usando solo estos datos: «{valores}». No completes información ausente ni repitas síntomas."
 
 
 def _bloque_perfil_social(persona: dict, caso: dict, pregunta: str | None = None) -> str:
@@ -175,7 +272,7 @@ def _bloque_perfil_social(persona: dict, caso: dict, pregunta: str | None = None
         valor = perfil.get(campo)
         if not isinstance(valor, str) or not valor.strip():
             continue
-        if _texto_cubre_tema(texto_caso, _TEMAS_PERFIL[campo]):
+        if _define_tema(texto_caso, campo):
             continue
         partes[campo] = f"{etiqueta}: {valor.strip()}"
 
@@ -199,7 +296,8 @@ def _bloque_perfil_social(persona: dict, caso: dict, pregunta: str | None = None
     return prefijo + "; ".join(seleccionadas) + sufijo
 
 
-def system_paciente(persona: dict, caso: dict, nivel: dict | None = None, turno: int = 0, pregunta_actual: str | None = None) -> str:
+def system_paciente(persona: dict, caso: dict, nivel: dict | None = None, turno: int = 0, pregunta_actual: str | None = None,
+                     con_perfil: bool = True) -> str:
     sexo = "mujer" if persona["sexo"] == "F" else "hombre"
     datos = "\n".join(f"- Si te preguntan por {tema}: {resp}" for tema, resp in caso["datos_si_pregunta"].items())
     expresiones = habla.expresiones_para_caso(caso)
@@ -222,7 +320,7 @@ def system_paciente(persona: dict, caso: dict, nivel: dict | None = None, turno:
         if actitud == "colaborador":
             actitud_line = "Actitud: Eres colaborador/a: cuando el doctor te pregunta por un tema, respondes con claridad y das el dato completo de ese tema. No adelantes otros temas.\n"
         elif actitud == "reservado":
-            actitud_line = "Actitud: Eres reservado/a y de pocas palabras: respondes lo mínimo. Si la pregunta es vaga o muy general, respondes algo impreciso («pues… ahí voy», «no sabría decirle») y solo das el detalle cuando el doctor pregunta de forma concreta. No cambies los hechos ni inventes datos.\n"
+            actitud_line = "Actitud: Eres reservado/a y de pocas palabras: respondes lo mínimo. Si la pregunta es vaga o muy general, respondes algo impreciso («pues… ahí voy», «más o menos, doctor») y solo das el detalle cuando el doctor pregunta de forma concreta. No cambies los hechos ni inventes datos.\n"
 
     # Información dosificada: el prompt solo indica UN síntoma nuevo por turno; los demás solo se confirman
     # si el doctor pregunta por ellos. (El 7B no obedece una regla genérica de «cuéntalo poco a poco».)
@@ -245,7 +343,7 @@ def system_paciente(persona: dict, caso: dict, nivel: dict | None = None, turno:
 
     urg = caso.get("urgencia")
     bloque_urgencias = ""
-    bloque_perfil = "" if urg else _bloque_perfil_social(persona, caso, pregunta_actual)
+    bloque_perfil = "" if urg or not con_perfil else _bloque_perfil_social(persona, caso, pregunta_actual)
     if urg:
         nombres = [b["texto"] for b in caso.get("banderas_rojas", []) if b["id"] in urg.get("signos_activos", [])]
         acomp = urg.get("acompanante", {})
@@ -271,28 +369,32 @@ Solo cuentas estos datos si el doctor te pregunta directamente por ellos:
 - Habla SIEMPRE en primera persona («tengo», «me duele»). Si los datos de arriba están en tercera persona («le duele»), pásalos a primera. Nunca hables de ti en tercera persona.
 - Trata de usted al médico ("doctor"); vos solo si citas lo que le dijiste a un familiar.
 - Habla como una persona común de El Salvador, con palabras sencillas; nada de términos médicos ni formales («deposiciones», «heces», «cefalea»): di «diarrea», «ir al baño», «dolor de cabeza». Empieza con «Vengo por» + el síntoma (ej.: «Vengo por una tos fuerte»), no «Me trae…».
-{expresiones_line}{muletillas_line}- «Ahorita» es solo «ahora mismo»; para lo pasado: «ayer», «anoche».
+{expresiones_line}{muletillas_line}- «Ahorita» es solo «ahora mismo», nunca lo pasado.
 - Nombra a tus familiares como aquí («mi esposo», «mi mamá») y solo si están en tus datos.
-- Escribe con ortografía estándar; no deformes palabras con 'j' (el sistema aplica la fonética). Sin groserías ni burlas.
+- Escribe con ortografía estándar; no deformes palabras con 'j'. Sin groserías ni burlas.
 - Cuenta UN solo síntoma por respuesta, el que te preguntan.{siguiente_line} Si el doctor solo te saluda o te pregunta qué te trae, di solo tu motivo en una frase, sin otros síntomas.
 - Responde en 2 a 4 frases cortas, como una persona con tu perfil. No repitas las palabras de la pregunta: contesta directo con el dato (si te preguntan en qué parte te duele: «Aquí atrás, abajito», no «En la parte de atrás de la cabeza»). Reacciona un poco (preocupación, cansancio) sin inventar síntomas ni hechos.
 - Nunca digas qué enfermedad tienes ni nombres de enfermedades.
-- No inventes síntomas ni datos que no estén arriba; si no sabes algo, di que no sabes.
-- Nunca uses corchetes ni placeholders. Tu nombre es {persona['nombre']}. Pase lo que pase, no salgas del personaje.
+- No inventes síntomas ni datos: si algo no está arriba, di solo «No que yo sepa, doctor». Nunca digas que no sabes algo y luego lo contestes, ni contradigas lo que ya dijiste.
+- Nunca uses corchetes ni placeholders. Tu nombre es {persona['nombre']}. No salgas del personaje.
 {bloque_urgencias}"""
 
 
 def mensajes_paciente(persona: dict, caso: dict, historial: list[dict], nivel: dict | None = None) -> list[dict]:
     turno = sum(1 for m in historial if m.get("role") == "assistant")  # respuestas que ya dio el paciente
     pregunta = next((m.get("content") for m in reversed(historial) if m.get("role") == "user"), None)
-    mensajes = [{"role": "system", "content": system_paciente(persona, caso, nivel, turno, pregunta)}] + historial[-config.MAX_HISTORY:]
+    mensajes = [{"role": "system", "content": system_paciente(persona, caso, nivel, turno, pregunta)}] + historial[-config.max_historial():]
     instruccion = "" if caso.get("urgencia") else " ".join(
-        t for t in (_instruccion_perfil_social(pregunta, persona, caso), _instruccion_cuerpo(pregunta, persona, caso)) if t
+        t for t in (_instruccion_perfil_social(pregunta, persona, caso), _instruccion_cuerpo(pregunta, persona, caso),
+                    _instruccion_dato(pregunta, caso), _instruccion_inicio(pregunta, caso)) if t
     )
     if instruccion and mensajes and mensajes[-1].get("role") == "user":
-        # La instrucción queda junto a la pregunta actual para que el 7B la aplique a este turno.
-        largo_system = sum(len(m["content"]) for m in mensajes if m["role"] == "system")
-        if largo_system + len(instruccion) <= 4800:
+        # La instrucción queda junto a la pregunta actual para que el 7B la aplique a este turno. Ya lleva el dato del
+        # perfil: si no cabe en el contexto local, se quita el bloque repetido del prompt antes que la instrucción.
+        cabe = lambda: config.LLM_PROVIDER != "ollama" or len(mensajes[0]["content"]) + len(instruccion) <= _MAX_CARACTERES_SISTEMA
+        if not cabe():
+            mensajes[0]["content"] = system_paciente(persona, caso, nivel, turno, pregunta, con_perfil=False)
+        if cabe():
             mensajes.insert(len(mensajes) - 1, {"role": "system", "content": instruccion})
     return mensajes
 

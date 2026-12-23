@@ -46,7 +46,8 @@ def test_prompt_ya_no_incluye_ejemplo_del_vos_con_el_hijo_ni_palabras_forzadas()
 def test_ahorita_se_limita_a_ahora_mismo():
     p = _prompt(_casos()[0])
     assert "«Ahorita» es solo «ahora mismo»" in p
-    assert "«ayer», «anoche»" in p
+    assert "nunca lo pasado" in p
+    assert "«ayer»" not in p  # con ese ejemplo, el modelo fechaba «ayer» un malestar de tres días
 
 
 def test_expresiones_regionales_dependen_del_caso():
@@ -119,7 +120,6 @@ def test_el_caso_que_define_trabajo_prevalece_sobre_perfil():
     assert "trabajo: tiendita de alimentos, bebidas y tabaco" not in prompt
     assert len(mensajes) == 4
     assert "maneja moto todos los días para repartir pedidos" in prompt
-    assert "usa solo este dato del caso" in mensajes[-2]["content"]
     assert "maneja moto todos los días para repartir pedidos" in mensajes[-2]["content"]
     assert len(prompt) <= MAX_CHARS_PROMPT
 
@@ -132,17 +132,17 @@ def test_perfil_se_limita_a_la_pregunta_actual():
     pregunta_social = mensajes_rutina[0]["content"]
     assert "trabajo: tiendita de alimentos, bebidas y tabaco" not in pregunta_social
     assert "actividad:" not in pregunta_social and "come:" not in pregunta_social
-    assert "usa solo este dato del caso" in mensajes_rutina[-2]["content"]
+    assert "repartir pedidos" in mensajes_rutina[-2]["content"]
 
     mensajes_hogar = prompts.mensajes_paciente(persona, caso, historial("¿Con quién vive?"))
     pregunta_hogar = mensajes_hogar[0]["content"]
     assert "casa: mamá, papá, abuela, dos primitos" in pregunta_hogar
-    assert "solo estos datos" in mensajes_hogar[-2]["content"]
+    assert "casa: mamá, papá, abuela, dos primitos" in mensajes_hogar[-2]["content"]
 
     mensajes_trabajo = prompts.mensajes_paciente(persona, caso, historial("¿A qué se dedica?"))
     pregunta_trabajo = mensajes_trabajo[0]["content"]
     assert "trabajo: tiendita de alimentos, bebidas y tabaco" not in pregunta_trabajo
-    assert "usa solo este dato del caso" in mensajes_trabajo[-2]["content"]
+    assert "repartir pedidos" in mensajes_trabajo[-2]["content"]
 
     pregunta_clinica = prompts.mensajes_paciente(persona, caso, historial("¿Puede levantar el brazo?"))[0]["content"]
     assert "trabajo: tiendita de alimentos, bebidas y tabaco" not in pregunta_clinica
@@ -155,8 +155,6 @@ def test_si_falta_perfil_laboral_se_usa_solo_la_rama_general():
     mensajes = prompts.mensajes_paciente(persona, caso, [{"role": "user", "content": "¿A qué se dedica?"}])
     assert persona["perfil"]["trabajo"] is None
     assert "cafetería" not in mensajes[0]["content"].lower()
-    assert "Responde exactamente" in mensajes[-2]["content"]
-    assert "Mi ocupación es Otras actividades de servicios financieros" in mensajes[-2]["content"]
     assert persona["ocupacion"] in mensajes[-2]["content"]
 
 
@@ -165,8 +163,8 @@ def test_caso_con_un_dato_de_dieta_no_permita_inventar_comidas():
     caso = next(c for c in _casos() if c["id"] == "c_trauma_01")
     mensajes = prompts.mensajes_paciente(persona, caso, [{"role": "user", "content": "¿Qué come normalmente?"}])
     assert "come:" not in mensajes[0]["content"]
-    assert "no había consumido bebidas alcohólicas antes del choque" in mensajes[-2]["content"]
-    assert "No inventes más detalles" in mensajes[-2]["content"]
+    assert "bebidas alcohólicas" not in mensajes[-2]["content"]  # el alcohol no responde qué come
+    assert "ni agregues otros datos" in mensajes[-2]["content"]
 
 
 def test_perfil_omite_temas_que_el_caso_ya_cubre():

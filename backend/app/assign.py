@@ -10,6 +10,7 @@ Implementa 4 capas:
 
 import json
 import random
+import re
 from functools import lru_cache
 
 from . import config
@@ -42,6 +43,34 @@ def obtener_persona(persona_id: str) -> dict | None:
 def counts() -> tuple[int, int]:
     personas, casos = _load()
     return len(personas), len(casos)
+
+
+_PADRE_FALLECIDO = re.compile(r"\bsu (papá|padre)\b[^.;]*\bmur(ió|ieron)\b", re.IGNORECASE)
+_SIN_PADRE = (
+    (re.compile(r"\b(?:sus )?(?:padres|papás)\b", re.IGNORECASE), "su mamá"),
+    (re.compile(r"(?:,\s*|\s+y\s+)?\b(?:su )?(?:papá|padre)\b", re.IGNORECASE), ""),
+)
+
+
+def persona_para_caso(persona: dict, caso: dict) -> dict:
+    """Copia de la persona sin datos que el caso desmiente (la original no se toca).
+
+    `caso["persona"]` fija campos de la ficha que la historia da por hechos (p. ej. viudez u oficio). Además, si el
+    caso dice que el padre murió, el paciente ya no vive con él.
+    """
+    ajustada = {**persona, **caso.get("persona", {})}
+    perfil = dict(persona.get("perfil") or {})
+    if "hogar" in caso.get("persona", {}):
+        perfil["vive_con"] = None
+    historia = " ; ".join([*caso.get("antecedentes", []), *caso.get("datos_si_pregunta", {}).values()])
+    if perfil.get("vive_con") and _PADRE_FALLECIDO.search(historia):
+        texto = perfil["vive_con"]
+        for patron, cambio in _SIN_PADRE:
+            texto = patron.sub(cambio, texto)
+        perfil["vive_con"] = texto.strip(" ,") or None
+    if persona.get("perfil"):
+        ajustada["perfil"] = perfil
+    return ajustada
 
 
 def _compatible(p: dict, caso: dict) -> bool:
