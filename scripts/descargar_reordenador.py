@@ -1,4 +1,4 @@
-"""Descarga el reordenador que elige las citas de guías en el modo local (≈590 MB) a data/modelos/reordenador/.
+"""Descarga el reordenador que mejora las citas de guías con Ollama y con Gemini (≈590 MB) a data/modelos/reordenador/.
 
 Uso:
   .venv\\Scripts\\python.exe -m pip install -r backend\\requirements-reordenador.txt
@@ -54,7 +54,7 @@ def main() -> int:
     if faltan := [p for p in reordenar.PAQUETES if not find_spec(p)]:
         print(f"Faltan paquetes ({', '.join(faltan)}): instala backend/requirements-reordenador.txt")
         return 1
-    print("Listo. Reinicia el backend: con Ollama, las citas ya no pasan por el modelo de lenguaje.")
+    print("Listo. Reinicia el backend: con Ollama las citas ya no pasan por el modelo de lenguaje; con Gemini, solo se citan las mejores.")
     return 0
 
 

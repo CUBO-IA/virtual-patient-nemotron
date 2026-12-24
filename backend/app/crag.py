@@ -10,6 +10,9 @@ Con Ollama y el reordenador descargado (`reordenar.py`), los pasos 2 y 3 se reem
 rechazaba páginas correctas y tardaba mucho más. El filtro del paso 1 se mantiene: es lo que evita citar sin respaldo, porque
 el puntaje no es comparable entre guías.
 
+Con Gemini y el reordenador, el modelo califica los mejor puntuados aunque no nombren la decisión (paso 1) y solo se citan los
+que reciben un 2, sin reformular. Aceptar aquí un 1 citaría en más de la mitad de los casos sin respaldo.
+
 A diferencia del CRAG original, nunca busca en la web: es contenido médico y solo se citan las guías cargadas.
 """
 import asyncio
@@ -27,6 +30,7 @@ MAX_CITAS = 3
 MAX_CITAS_REORDENADOR = 2  # con 3 hay más aciertos, pero también más citas que no hablan de la decisión
 PUNTAJE_MINIMO = -6.0  # solo descarta lo que no tiene ninguna relación
 _REVISADOS = 30
+_CON_REORDENADOR = ("ollama", "gemini")  # las otras APIs no se han medido con él
 _PALABRAS_JUEZ = 90  # por trozo: 5 trozos y las instrucciones caben en NUM_CTX=2048
 _MAX_CACHE = 500
 _cache: dict[tuple, dict] = {}
@@ -75,18 +79,23 @@ def leer_notas(respuesta: str, cuantos: int) -> list[int] | None:
     return [notas.get(i, 0) for i in range(1, cuantos + 1)]
 
 
-async def _calificar(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int]:
-    if not trozos or not config.CRAG_ENABLED:
-        return [1] * len(trozos)
+async def _notas(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int] | None:
+    """Notas que da el modelo; None si no contestó o no se entiende."""
     textos = [_ventana(t["fragmento"], claves, _PALABRAS_JUEZ) for t in trozos]
     try:
-        notas = leer_notas(await llm.chat_once([
+        return leer_notas(await llm.chat_once([
             {"role": "system", "content": prompts.SYSTEM_JUEZ},
             {"role": "user", "content": prompts.user_juez(diagnostico, titulo, claves, textos)},
         ], temperature=0.0, num_predict=60), len(trozos))
     except llm.LLMError:
-        notas = None
-    return notas or [1] * len(trozos)  # sin juez se confía en que el trozo nombra la decisión
+        return None
+
+
+async def _calificar(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int]:
+    if not trozos or not config.CRAG_ENABLED:
+        return [1] * len(trozos)
+    # sin juez se confía en que el trozo nombra la decisión
+    return await _notas(titulo, diagnostico, claves, trozos) or [1] * len(trozos)
 
 
 async def _reformular(titulo: str, diagnostico: str) -> list[str]:
@@ -103,28 +112,38 @@ async def _reformular(titulo: str, diagnostico: str) -> list[str]:
     return [t for t in nuevos if 2 <= len(t) <= 60 and set(lexico.raices(t)) - enfermedad and not enfermedad & set(lexico.raices(t))][:5]
 
 
-async def _buscar(guia_ref: str, claves: list[str], maximo: int = CANDIDATOS) -> list[dict] | None:
+def _la_nombra(trozo: dict, claves: list[str]) -> bool:
+    return _nombra(f"{trozo['seccion']} {trozo['fragmento']}", claves)
+
+
+async def _buscar(guia_ref: str, claves: list[str], maximo: int = CANDIDATOS, exigir_nombre: bool = True) -> list[dict] | None:
     """Trozos de la guía que nombran alguna de las claves; None si la guía no está disponible."""
     trozos = await rag.consultar(guia_ref, " ".join(claves), top_k=_REVISADOS)
     if not trozos:
         return None
     trozos = [{"seccion": "", **t} for t in trozos if not es_bibliografia(t["fragmento"])]
-    return [t for t in trozos if _nombra(f"{t['seccion']} {t['fragmento']}", claves)][:maximo]
+    return [t for t in trozos if not exigir_nombre or _la_nombra(t, claves)][:maximo]
 
 
 def _usa_reordenador() -> bool:
-    return config.CRAG_ENABLED and config.REORDENADOR_ENABLED and config.LLM_PROVIDER == "ollama" and reordenar.disponible()
+    return config.CRAG_ENABLED and config.REORDENADOR_ENABLED and config.LLM_PROVIDER in _CON_REORDENADOR and reordenar.disponible()
 
 
-async def _elegir_por_puntaje(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int] | None:
-    """Posiciones de los mejores trozos según el reordenador; None si no se pudo usar."""
+async def _elegir_con_reordenador(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int] | None:
+    """Posiciones de los trozos que se citan; None si el reordenador no se pudo usar."""
     sinonimos = f" ({', '.join(claves[1:])})" if claves[1:] else ""
     textos = [f"{t['seccion']}. {t['fragmento']}" if t["seccion"] else t["fragmento"] for t in trozos]
     puntajes = await asyncio.to_thread(reordenar.puntuar, f"{titulo}{sinonimos} en {diagnostico}", textos)
     if puntajes is None:
         return None
     orden = sorted(range(len(trozos)), key=lambda i: -puntajes[i])
-    return [i for i in orden if puntajes[i] > PUNTAJE_MINIMO][:MAX_CITAS_REORDENADOR]
+    if config.LLM_PROVIDER != "ollama" and trozos:
+        mejores = orden[:CANDIDATOS]
+        notas = await _notas(titulo, diagnostico, claves, [trozos[i] for i in mejores])
+        if notas is not None:
+            return [i for i, n in zip(mejores, notas) if n == 2][:MAX_CITAS]
+    # modo local, o la API no contestó: basta el puntaje, pero solo entre los que nombran la decisión
+    return [i for i in orden if puntajes[i] > PUNTAJE_MINIMO and _la_nombra(trozos[i], claves)][:MAX_CITAS_REORDENADOR]
 
 
 async def _elegir_con_juez(guia_ref: str, titulo: str, diagnostico: str, claves: list[str],
@@ -153,12 +172,16 @@ async def recuperar(guia_ref: str | None, diagnostico: str, item_id: str, titulo
 
     claves = [titulo, *terminos(item_id)]
     con_reordenador = _usa_reordenador()
-    trozos = await _buscar(guia_ref, claves, _REVISADOS if con_reordenador else CANDIDATOS)
+    if con_reordenador:
+        trozos = await _buscar(guia_ref, claves, _REVISADOS, exigir_nombre=config.LLM_PROVIDER == "ollama")
+    else:
+        trozos = await _buscar(guia_ref, claves)
     if trozos is None:
         return vacio  # guía sin cargar o Chroma caído: no se recuerda
     estado = "correcto"
-    orden = await _elegir_por_puntaje(titulo, diagnostico, claves, trozos) if con_reordenador else None
+    orden = await _elegir_con_reordenador(titulo, diagnostico, claves, trozos) if con_reordenador else None
     if orden is None:
+        trozos = [t for t in trozos if _la_nombra(t, claves)]
         estado, trozos, claves, orden = await _elegir_con_juez(guia_ref, titulo, diagnostico, claves, trozos[:CANDIDATOS])
     salida = {"estado": estado if orden else "incorrecto",
               "fragmentos": [{**trozos[i], "fragmento": _ventana(trozos[i]["fragmento"], claves, 130)} for i in orden]}
