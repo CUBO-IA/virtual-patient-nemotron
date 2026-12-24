@@ -17,6 +17,10 @@ EXTENSIONES = (".md", ".txt", ".pdf")
 LOTE = 100
 
 
+def archivos_de_guias() -> list[Path]:
+    return sorted(f for f in config.GUIAS_DIR.glob("*") if f.suffix.lower() in EXTENSIONES and f.name.lower() != "readme.md")
+
+
 def leer_paginas(archivo: Path) -> list[tuple[str, int]]:
     if archivo.suffix.lower() != ".pdf":
         return [(archivo.read_text(encoding="utf-8", errors="replace"), 1)]
@@ -52,7 +56,7 @@ async def _vectores(trozos: list[dict]) -> list[list[float]]:
 
 
 def main() -> int:
-    archivos = sorted(f for f in config.GUIAS_DIR.glob("*") if f.suffix.lower() in EXTENSIONES and f.name.lower() != "readme.md")
+    archivos = archivos_de_guias()
     if not archivos:
         print("No hay guías (.md, .txt, .pdf) en data/guias/. Nómbralas según su «guia_ref» (p. ej. dengue.pdf).")
         return 0

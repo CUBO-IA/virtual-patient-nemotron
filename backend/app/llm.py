@@ -66,7 +66,7 @@ def _payload(messages: list[dict], stream: bool, temperature: float, num_predict
         "model": config.LLM_MODEL,
         "messages": messages,
         "stream": stream,
-        "keep_alive": "30m",
+        "keep_alive": config.OLLAMA_KEEP_ALIVE,
         "options": {"temperature": temperature, "num_predict": num_predict, "num_ctx": config.NUM_CTX},
     }
 

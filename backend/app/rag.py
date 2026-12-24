@@ -50,7 +50,7 @@ async def embed_query(text: str) -> list[float] | None:
                 )
                 vec = resp.json()["data"][0]["embedding"] if resp.status_code == 200 else None
             else:
-                cuerpo: dict = {"model": config.EMBED_MODEL, "prompt": text, "keep_alive": "30m"}
+                cuerpo: dict = {"model": config.EMBED_MODEL, "prompt": text, "keep_alive": config.OLLAMA_KEEP_ALIVE}
                 if config.EMBED_EN_CPU:
                     cuerpo["options"] = {"num_gpu": 0}  # evita expulsar al modelo de lenguaje de la GPU
                 resp = await client.post(f"{config.OLLAMA_URL}/api/embeddings", json=cuerpo)

@@ -58,7 +58,24 @@ if not exist "frontend\node_modules" (
     cd ..
 )
 
-REM 6. Verificar Ollama (se omite si el modelo es una API; ver LLM_PROVIDER y las claves en .env)
+REM 6. Demo local (iniciar-local.bat): prepara Ollama, el reordenador, las guias y Chroma
+if /i not "%~1"=="local" goto :segun_env
+curl -s --connect-timeout 2 http://127.0.0.1:8000/api/health >nul 2>&1
+if not errorlevel 1 (
+    echo [ERROR] Paciente Virtual ya esta abierto. Cierra las ventanas "Backend" y "Frontend" y vuelve a intentarlo.
+    pause
+    exit /b 1
+)
+echo [INFO] Preparando el modo local. La primera vez descarga varios GB y puede tardar bastante...
+.venv\Scripts\python.exe scripts\preparar_local.py
+if errorlevel 1 (
+    pause
+    exit /b 1
+)
+goto :levantar
+
+:segun_env
+REM Verificar Ollama (se omite si el modelo es una API; ver LLM_PROVIDER y las claves en .env)
 REM No uses aqui el nombre LLM_PROVIDER: el backend lo heredaria y taparia lo que diga el .env
 set "PROVEEDOR_ACTIVO=ollama"
 for /f "delims=" %%a in ('.venv\Scripts\python.exe scripts\proveedor_llm.py') do set "PROVEEDOR_ACTIVO=%%a"
@@ -103,6 +120,7 @@ if not errorlevel 1 (
     )
 )
 
+:levantar
 REM 7. Levantar Backend
 REM Sin --reload por defecto: reiniciar el servidor por cada cambio de codigo interrumpe las consultas en curso.
 REM Para programar con recarga automatica usa iniciar-dev.bat (recarga solo al cambiar backend\).
@@ -119,7 +137,17 @@ echo.
 echo ========================================================
 echo Abriendo navegador en http://localhost:5173 ...
 echo ========================================================
-timeout /t 3 /nobreak >nul
+REM Espera a que respondan el backend y el frontend (hasta un minuto) para no abrir una pagina con error
+set /a INTENTOS=0
+:esperar
+curl -sf --connect-timeout 2 http://localhost:5173/api/health >nul 2>&1
+if not errorlevel 1 goto :abrir
+set /a INTENTOS+=1
+if %INTENTOS% geq 30 goto :abrir
+timeout /t 2 /nobreak >nul
+goto :esperar
+
+:abrir
 start http://localhost:5173
 
 exit /b 0

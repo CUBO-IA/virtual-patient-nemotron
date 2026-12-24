@@ -1,0 +1,2 @@
+# cmd.exe puede perder las etiquetas de goto en archivos con saltos de linea LF
+*.bat text eol=crlf
