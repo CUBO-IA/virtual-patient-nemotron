@@ -90,6 +90,8 @@ RAG_ENABLED = os.getenv("RAG_ENABLED", "false").lower() in ("true", "1", "yes")
 EMBED_EN_CPU = os.getenv("EMBED_EN_CPU", "true").lower() in ("true", "1", "yes")
 # Al arrancar, carga los modelos en segundo plano para que la primera respuesta no tarde 10-20 s.
 CALENTAR_MODELOS = os.getenv("CALENTAR_MODELOS", "true").lower() in ("true", "1", "yes")
+# Cuánto deja Ollama los modelos en memoria sin uso (iniciar-local.bat lo sube a 24h).
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "").strip() or "30m"
 # Corrección del RAG (CRAG): el modelo califica lo encontrado y, si no basta, reformula y busca otra vez.
 # Con «false» solo se conservan los trozos que nombran la decisión o un sinónimo.
 CRAG_ENABLED = os.getenv("CRAG_ENABLED", "true").lower() in ("true", "1", "yes")

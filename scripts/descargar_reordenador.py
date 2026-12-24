@@ -4,47 +4,23 @@ Uso:
   .venv\\Scripts\\python.exe -m pip install -r backend\\requirements-reordenador.txt
   .venv\\Scripts\\python.exe scripts\\descargar_reordenador.py
 """
-import hashlib
 import sys
 from importlib.util import find_spec
 from pathlib import Path
 
-import httpx
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from _descarga import bajar, sha256  # noqa: E402
 from app import config, reordenar  # noqa: E402
-
-
-def _sha256(archivo: Path) -> str:
-    with archivo.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def descargar(nombre: str, ruta: str, esperado: str) -> bool:
     destino = config.REORDENADOR_DIR / nombre
-    if destino.is_file() and _sha256(destino) == esperado:
+    if destino.is_file() and sha256(destino) == esperado:
         print(f"{nombre}: ya estaba descargado.")
         return True
-    parcial = destino.with_suffix(destino.suffix + ".parcial")
-    url = f"https://huggingface.co/{reordenar.REPO}/resolve/{reordenar.REVISION}/{ruta}"
-    print(f"{nombre}: descargando…")
-    try:
-        with httpx.stream("GET", url, follow_redirects=True, timeout=60.0) as r, parcial.open("wb") as f:
-            r.raise_for_status()
-            for bloque in r.iter_bytes(1 << 20):
-                f.write(bloque)
-    except (httpx.HTTPError, OSError) as e:
-        parcial.unlink(missing_ok=True)
-        print(f"{nombre}: no se pudo descargar ({type(e).__name__}). Vuelve a intentarlo.")
-        return False
-    if _sha256(parcial) != esperado:
-        parcial.unlink()
-        print(f"{nombre}: el archivo llegó dañado y se borró. Vuelve a intentarlo.")
-        return False
-    parcial.replace(destino)
-    return True
+    return bajar(f"https://huggingface.co/{reordenar.REPO}/resolve/{reordenar.REVISION}/{ruta}", destino, esperado)
 
 
 def main() -> int:

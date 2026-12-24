@@ -182,6 +182,7 @@ Variables en `.env` (ver `.env.example`): `OLLAMA_URL, LLM_MODEL, EMBED_MODEL, C
 - Una pregunta sin respuesta (el reinicio interrumpió la petición) se descarta al restaurar.
 - El sorteo normal reduce repeticiones excluyendo los dos casos más recientes del nivel cuando hay alternativas compatibles; si no quedan alternativas, conserva el sorteo normal. Un `caso_id` solicitado explícitamente siempre se respeta.
 - Las pruebas usan una carpeta temporal (`conftest.py`); no escribas en `.sesiones/` desde los tests.
+- `iniciar-local.bat` fija por variables de entorno el modo local (mandan sobre el `.env`) y llama a `iniciar.bat local`, que ejecuta `scripts/preparar_local.py`: modelos, reordenador, guías, Chroma sin Docker (`.venv-chroma`, datos en `.datos/chroma`) e índice. Cada paso se omite si ya está hecho; solo la falta del modelo de lenguaje detiene el arranque.
 - `iniciar.bat` no usa `--reload`; `iniciar-dev.bat` sí (solo `backend/`).
 
 

@@ -73,6 +73,8 @@ ollama pull qwen2.5:7b
 6. Si `RAG_ENABLED=true` en `.env`, levanta Chroma con Docker.
 7. Abre el backend, el frontend y el navegador en <http://localhost:5173>.
 
+**Todo local, para una demo:** `iniciar-local.bat` usa Ollama aunque el `.env` tenga claves de API, sin cambiar el `.env`. La primera vez descarga lo que falte (los modelos de Ollama, el reordenador, Chroma y las guías de la OPS) e indexa las guías; las siguientes solo comprueba y abre. No necesita Docker. Solo hay que instalar Ollama y, para tener citas de todas las guías, guardar a mano dos PDF cuyos enlaces muestra la ventana. Cierra antes las ventanas de un arranque anterior. La voz y los avatares siguen necesitando internet.
+
 El backend arranca **sin recarga automática**, para que un cambio de código no reinicie el servidor en medio de una consulta. Si vas a programar, usa `iniciar-dev.bat`: recarga el backend al cambiar archivos de `backend\`. Aun así, las sesiones se guardan en disco (ver más abajo) y sobreviven a la recarga.
 
 > Las 150 personas ya vienen en el repositorio (`data/personas.json`); no hace falta descargar el dataset.
@@ -118,6 +120,7 @@ npm run dev
 | `LLM_EXTRA_BODY` | `{}` | Solo con `openai`: campos extra del cuerpo en JSON, p. ej. `{"reasoning_effort": "none"}` para Gemini 2.5. |
 | `LLM_TIMEOUT`, `LLM_REINTENTOS`, `LLM_MAX_TOKENS_PARAM` | `120`, `2`, `max_tokens` | Solo con `openai`: espera máxima (s), reintentos ante 429/5xx y nombre del parámetro del límite de tokens (`max_completion_tokens` en algunas APIs). |
 | `NUM_CTX` | `2048` | Contexto. Con 6 GB de VRAM, 2048 mantiene el modelo casi entero en GPU. |
+| `OLLAMA_KEEP_ALIVE` | `30m` | Cuánto deja Ollama los modelos en memoria sin uso. `iniciar-local.bat` usa `24h`. |
 | `RAG_ENABLED` | `false` | Activa las citas de guías clínicas. |
 | `EMBED_PROVIDER` | `ollama` | Embeddings del RAG: `ollama` (local) u `openrouter` (el mismo `bge-m3`, con `OPENROUTER_API_KEY`). |
 | `EMBED_MODEL` | `bge-m3` | Modelo de embeddings (solo RAG). |
@@ -275,6 +278,7 @@ Las pruebas incluyen que ni la API ni el prompt del paciente expongan el diagnó
 
 ```
 ├─ iniciar.bat · run.bat        arranque con un clic (Windows)
+├─ iniciar-local.bat            lo mismo, con todo el modelo en la PC (demo)
 ├─ docker-compose.yml           Chroma (opcional), versión fijada
 ├─ .env.example                 configuración de ejemplo
 ├─ data/
