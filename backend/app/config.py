@@ -93,7 +93,7 @@ CALENTAR_MODELOS = os.getenv("CALENTAR_MODELOS", "true").lower() in ("true", "1"
 # Corrección del RAG (CRAG): el modelo califica lo encontrado y, si no basta, reformula y busca otra vez.
 # Con «false» solo se conservan los trozos que nombran la decisión o un sinónimo.
 CRAG_ENABLED = os.getenv("CRAG_ENABLED", "true").lower() in ("true", "1", "yes")
-# Modo local (Ollama): si el reordenador está descargado, elige las citas en lugar del modelo de lenguaje.
+# Si el reordenador está descargado: con Ollama elige las citas en lugar del modelo; con Gemini elige los fragmentos que este califica.
 REORDENADOR_ENABLED = os.getenv("REORDENADOR_ENABLED", "true").lower() in ("true", "1", "yes")
 REORDENADOR_DIR = DATA_DIR / "modelos" / "reordenador"
 GUIAS_DIR = DATA_DIR / "guias"
