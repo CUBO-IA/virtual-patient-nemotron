@@ -34,6 +34,9 @@ desktop.ini
 
 # Docker / Chroma data local si no usa volumen nombrado
 chroma-data/
+
+# Modelos descargados (scripts/descargar_reordenador.py)
+data/modelos/
 *.log
 
 NIVELES.md

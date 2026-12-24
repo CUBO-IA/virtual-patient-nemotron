@@ -10,10 +10,11 @@ from app import config, crag, rag
 
 
 @pytest.fixture(autouse=True)
-def _config_aislada(monkeypatch):
+def _config_aislada(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "SEGUIMIENTO_DEMO", False)
     monkeypatch.setattr(config, "RAG_ENABLED", False)
     monkeypatch.setattr(config, "CRAG_ENABLED", True)
+    monkeypatch.setattr(config, "REORDENADOR_DIR", tmp_path / "reordenador")  # vacío: califica el juez
     monkeypatch.setattr(config, "EMBED_PROVIDER", "ollama")
     monkeypatch.setattr(config, "LLM_PROVIDER", "ollama")
     monkeypatch.setattr(config, "LLM_MARGEN_TOKENS", 0)

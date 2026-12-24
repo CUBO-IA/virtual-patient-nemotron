@@ -123,6 +123,7 @@ npm run dev
 | `EMBED_MODEL` | `bge-m3` | Modelo de embeddings (solo RAG). |
 | `EMBED_EN_CPU` | `true` | Los embeddings del RAG corren en CPU para no expulsar al modelo de lenguaje de una GPU de 6 GB (sin esto, cada consulta con RAG recarga el 7B: ≈17 s en vez de ≈5 s). |
 | `CRAG_ENABLED` | `true` | El modelo revisa los fragmentos antes de citarlos y, si no sirven, reformula la búsqueda. Con `false` solo se cita lo que nombra la decisión. |
+| `REORDENADOR_ENABLED` | `true` | Con Ollama y el reordenador descargado, este elige las citas en lugar del modelo de lenguaje. Con `false` las sigue calificando el modelo. |
 | `CHROMA_URL` | `http://localhost:8001` | Dónde está Chroma (solo RAG). |
 | `PENALIZACION_PISTA` | `0.5` | Puntos que resta cada pista. |
 | `SESIONES_TTL_HORAS` | `24` | Cuántas horas se conserva en disco una consulta guardada. |
@@ -160,6 +161,13 @@ GEMINI_API_KEY=pon-aqui-tu-clave
 Sirve para que la evaluación cite guías clínicas reales, con su página. Sin documentos en `data/guias/`, el RAG no devuelve citas.
 
 Antes de citar, el sistema corrige la búsqueda (CRAG): el modelo califica cada fragmento, descarta los que no hablan de la decisión y, si ninguno sirve, reformula y busca una vez más. Si la guía no respalda la decisión, no cita nada. Nunca busca en internet.
+
+**Modo local sin juez (opcional).** Con Ollama, un reordenador que corre en la CPU puede elegir las citas en lugar del modelo de lenguaje: encuentra más páginas correctas y es mucho más rápido, pero algunas citas más no hablan de la decisión. Se activa al descargarlo (590 MB):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-reordenador.txt
+.\.venv\Scripts\python.exe scripts\descargar_reordenador.py
+```
 
 **Si ya tenías guías indexadas, vuelve a ejecutar la ingesta:** los fragmentos ahora se guardan en otra colección.
 

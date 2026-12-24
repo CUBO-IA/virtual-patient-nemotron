@@ -6,19 +6,26 @@
 3. Si no queda ninguno, el modelo propone otros términos y se repite la búsqueda una vez («corregido»).
 4. Si tampoco aparece respaldo («incorrecto»), no se cita nada.
 
+Con Ollama y el reordenador descargado (`reordenar.py`), los pasos 2 y 3 se reemplazan por el puntaje del reordenador: el 7B
+rechazaba páginas correctas y tardaba mucho más. El filtro del paso 1 se mantiene: es lo que evita citar sin respaldo, porque
+el puntaje no es comparable entre guías.
+
 A diferencia del CRAG original, nunca busca en la web: es contenido médico y solo se citan las guías cargadas.
 """
+import asyncio
 import json
 import logging
 import re
 from functools import lru_cache
 
-from . import config, lexico, llm, prompts, rag
+from . import config, lexico, llm, prompts, rag, reordenar
 
 log = logging.getLogger(__name__)
 
 CANDIDATOS = 5
 MAX_CITAS = 3
+MAX_CITAS_REORDENADOR = 2  # con 3 hay más aciertos, pero también más citas que no hablan de la decisión
+PUNTAJE_MINIMO = -6.0  # solo descarta lo que no tiene ninguna relación
 _REVISADOS = 30
 _PALABRAS_JUEZ = 90  # por trozo: 5 trozos y las instrucciones caben en NUM_CTX=2048
 _MAX_CACHE = 500
@@ -96,28 +103,33 @@ async def _reformular(titulo: str, diagnostico: str) -> list[str]:
     return [t for t in nuevos if 2 <= len(t) <= 60 and set(lexico.raices(t)) - enfermedad and not enfermedad & set(lexico.raices(t))][:5]
 
 
-async def _buscar(guia_ref: str, claves: list[str]) -> list[dict] | None:
+async def _buscar(guia_ref: str, claves: list[str], maximo: int = CANDIDATOS) -> list[dict] | None:
     """Trozos de la guía que nombran alguna de las claves; None si la guía no está disponible."""
     trozos = await rag.consultar(guia_ref, " ".join(claves), top_k=_REVISADOS)
     if not trozos:
         return None
     trozos = [{"seccion": "", **t} for t in trozos if not es_bibliografia(t["fragmento"])]
-    return [t for t in trozos if _nombra(f"{t['seccion']} {t['fragmento']}", claves)][:CANDIDATOS]
+    return [t for t in trozos if _nombra(f"{t['seccion']} {t['fragmento']}", claves)][:maximo]
 
 
-async def recuperar(guia_ref: str | None, diagnostico: str, item_id: str, titulo: str) -> dict:
-    """{"estado": "correcto" | "corregido" | "incorrecto", "fragmentos": [{fuente, pagina, seccion, fragmento}]}."""
-    vacio = {"estado": "incorrecto", "fragmentos": []}
-    if not config.RAG_ENABLED or not guia_ref:
-        return vacio
-    llave = (guia_ref, item_id, titulo, config.LLM_PROVIDER, config.LLM_MODEL, config.CRAG_ENABLED)
-    if llave in _cache:
-        return _cache[llave]
+def _usa_reordenador() -> bool:
+    return config.CRAG_ENABLED and config.REORDENADOR_ENABLED and config.LLM_PROVIDER == "ollama" and reordenar.disponible()
 
-    claves = [titulo, *terminos(item_id)]
-    trozos = await _buscar(guia_ref, claves)
-    if trozos is None:
-        return vacio  # guía sin cargar o Chroma caído: no se recuerda
+
+async def _elegir_por_puntaje(titulo: str, diagnostico: str, claves: list[str], trozos: list[dict]) -> list[int] | None:
+    """Posiciones de los mejores trozos según el reordenador; None si no se pudo usar."""
+    sinonimos = f" ({', '.join(claves[1:])})" if claves[1:] else ""
+    textos = [f"{t['seccion']}. {t['fragmento']}" if t["seccion"] else t["fragmento"] for t in trozos]
+    puntajes = await asyncio.to_thread(reordenar.puntuar, f"{titulo}{sinonimos} en {diagnostico}", textos)
+    if puntajes is None:
+        return None
+    orden = sorted(range(len(trozos)), key=lambda i: -puntajes[i])
+    return [i for i in orden if puntajes[i] > PUNTAJE_MINIMO][:MAX_CITAS_REORDENADOR]
+
+
+async def _elegir_con_juez(guia_ref: str, titulo: str, diagnostico: str, claves: list[str],
+                           trozos: list[dict]) -> tuple[str, list[dict], list[str], list[int]]:
+    """El modelo de lenguaje califica los trozos y, si ninguno sirve, reformula y busca una vez más."""
     notas = await _calificar(titulo, diagnostico, claves, trozos)
     estado = "correcto"
     if not any(notas) and config.CRAG_ENABLED:
@@ -127,6 +139,27 @@ async def recuperar(guia_ref: str | None, diagnostico: str, item_id: str, titulo
         notas = await _calificar(titulo, diagnostico, claves, trozos)
         estado = "corregido"
     orden = sorted((i for i, n in enumerate(notas) if n), key=lambda i: -notas[i])[:MAX_CITAS]
+    return estado, trozos, claves, orden
+
+
+async def recuperar(guia_ref: str | None, diagnostico: str, item_id: str, titulo: str) -> dict:
+    """{"estado": "correcto" | "corregido" | "incorrecto", "fragmentos": [{fuente, pagina, seccion, fragmento}]}."""
+    vacio = {"estado": "incorrecto", "fragmentos": []}
+    if not config.RAG_ENABLED or not guia_ref:
+        return vacio
+    llave = (guia_ref, item_id, titulo, config.LLM_PROVIDER, config.LLM_MODEL, config.CRAG_ENABLED, _usa_reordenador())
+    if llave in _cache:
+        return _cache[llave]
+
+    claves = [titulo, *terminos(item_id)]
+    con_reordenador = _usa_reordenador()
+    trozos = await _buscar(guia_ref, claves, _REVISADOS if con_reordenador else CANDIDATOS)
+    if trozos is None:
+        return vacio  # guía sin cargar o Chroma caído: no se recuerda
+    estado = "correcto"
+    orden = await _elegir_por_puntaje(titulo, diagnostico, claves, trozos) if con_reordenador else None
+    if orden is None:
+        estado, trozos, claves, orden = await _elegir_con_juez(guia_ref, titulo, diagnostico, claves, trozos[:CANDIDATOS])
     salida = {"estado": estado if orden else "incorrecto",
               "fragmentos": [{**trozos[i], "fragmento": _ventana(trozos[i]["fragmento"], claves, 130)} for i in orden]}
     if len(_cache) >= _MAX_CACHE:

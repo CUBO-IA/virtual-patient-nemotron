@@ -93,6 +93,9 @@ CALENTAR_MODELOS = os.getenv("CALENTAR_MODELOS", "true").lower() in ("true", "1"
 # Corrección del RAG (CRAG): el modelo califica lo encontrado y, si no basta, reformula y busca otra vez.
 # Con «false» solo se conservan los trozos que nombran la decisión o un sinónimo.
 CRAG_ENABLED = os.getenv("CRAG_ENABLED", "true").lower() in ("true", "1", "yes")
+# Modo local (Ollama): si el reordenador está descargado, elige las citas en lugar del modelo de lenguaje.
+REORDENADOR_ENABLED = os.getenv("REORDENADOR_ENABLED", "true").lower() in ("true", "1", "yes")
+REORDENADOR_DIR = DATA_DIR / "modelos" / "reordenador"
 GUIAS_DIR = DATA_DIR / "guias"
 NUM_CTX = int(os.getenv("NUM_CTX", "2048"))
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]

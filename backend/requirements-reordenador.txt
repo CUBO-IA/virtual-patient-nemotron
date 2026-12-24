@@ -1,0 +1,4 @@
+# Opcional: citas de guías sin que el modelo de lenguaje las califique (modo local). Ver scripts/descargar_reordenador.py
+onnxruntime>=1.20
+tokenizers>=0.20
+numpy>=1.26
