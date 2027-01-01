@@ -73,7 +73,7 @@ ollama pull qwen2.5:7b
 6. Si `RAG_ENABLED=true` en `.env`, levanta Chroma con Docker.
 7. Abre el backend, el frontend y el navegador en <http://localhost:5173>.
 
-**Todo local, para una demo:** `iniciar-local.bat` usa Ollama aunque el `.env` tenga claves de API, sin cambiar el `.env`. La primera vez descarga lo que falte (los modelos de Ollama, el reordenador, Chroma y las guías de la OPS) e indexa las guías; las siguientes solo comprueba y abre. No necesita Docker. Solo hay que instalar Ollama y, para tener citas de todas las guías, guardar a mano dos PDF cuyos enlaces muestra la ventana. Cierra antes las ventanas de un arranque anterior. La voz y los avatares siguen necesitando internet.
+**Todo local, para una demo:** `iniciar-local.bat` usa Ollama aunque el `.env` tenga claves de API, sin cambiar el `.env`. La primera vez descarga lo que falte (los modelos de Ollama, el reordenador, Chroma y las guías de la OPS) e indexa las guías; las siguientes solo comprueba y abre. No necesita Docker. También muestra pruebas, plan, control y Urgencias (`SEGUIMIENTO_DEMO=true`), con el aviso de contenido sin validar. Solo hay que instalar Ollama y, para tener citas de todas las guías, guardar a mano dos PDF cuyos enlaces muestra la ventana. Cierra antes las ventanas de un arranque anterior. La voz y los avatares siguen necesitando internet.
 
 El backend arranca **sin recarga automática**, para que un cambio de código no reinicie el servidor en medio de una consulta. Si vas a programar, usa `iniciar-dev.bat`: recarga el backend al cambiar archivos de `backend\`. Aun así, las sesiones se guardan en disco (ver más abajo) y sobreviven a la recarga.
 
